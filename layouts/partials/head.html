@@ -1,10 +1,14 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="description" content="{{ .Params.description | default .Description | default .Site.Title }}" />
+<meta name="description" content="{{ .Description | default .Site.Title }}" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#f3efe6" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1a1b22" media="(prefers-color-scheme: dark)" />
 <meta property="og:title" content="{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ .Title }}{{ end }}" />
 <meta property="og:url" content="{{ .Permalink }}" />
-<meta property="og:description" content="{{ .Params.description | default .Description | default .Site.Title }}" />
+<meta property="og:description" content="{{ .Description | default .Site.Title }}" />
 <title>{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ .Title }} — {{ .Site.Title }}{{ end }}</title>
 <link rel="canonical" href="{{ .Permalink }}" />
+<link rel="alternate" type="application/rss+xml" title="{{ .Site.Title }}" href="/blog/index.xml" />
 <link rel="stylesheet" href="/css/style.css" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

@@ -1,33 +1,33 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    {{ partial "head.html" . }}
-    <meta property="og:type" content="article" />
-    <meta property="article:published_time" content="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}" />
-    {{ with .Params.tags }}<meta property="article:tag" content="{{ delimit . ", " }}" />{{ end }}
-    <link rel="alternate" type="application/rss+xml" title="RSS" href="/blog/index.xml" />
-  </head>
-  <body>
-    {{ partial "nav.html" . }}
-    <main id="content">
-      <article>
-        <header>
-          <h1>{{ .Title }}</h1>
-          <strong>
-            <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "January 02, 2006" | lower }}</time>
-            {{ with .Params.tags }}
-              /
-              {{ range $i, $tag := . }}
-                {{- if $i }}, {{ end -}}
-                <a href="/tags/{{ $tag | urlize }}/">#{{ $tag }}</a>
-              {{- end }}
-            {{ end }}
-          </strong>
-        </header>
-        {{ .Content }}
-        <div aria-hidden="true">⁂</div>
-      </article>
-    </main>
-    {{ partial "footer.html" . }}
-  </body>
-</html>
+{{ define "head-extra" }}
+  <meta property="og:type" content="article" />
+  <meta property="article:published_time" content="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}" />
+  {{- with .Params.tags }}
+    <meta property="article:tag" content="{{ delimit . ", " }}" />
+  {{- end }}
+{{ end }}
+
+{{ define "main" }}
+  <article class="article">
+    <header class="article-header">
+      <p class="kicker">
+        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time>
+      </p>
+      <h1>{{ .Title }}</h1>
+      {{- with .Description }}
+        <p class="dek">{{ . }}</p>
+      {{- end }}
+      {{- with .Params.tags }}
+        <p class="tags">
+          {{- range . }}
+            <a class="tag" href="/tags/{{ . | urlize }}/">{{ . }}</a>
+          {{- end }}
+        </p>
+      {{- end }}
+    </header>
+    <div class="prose">
+      {{ .Content }}
+    </div>
+    <div class="end-mark" aria-hidden="true">⁂</div>
+    <p class="back"><a href="/blog/">all posts</a></p>
+  </article>
+{{ end }}

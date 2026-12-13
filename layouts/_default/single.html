@@ -1,12 +1,10 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>{{ partial "head.html" . }}</head>
-  <body>
-    {{ partial "nav.html" . }}
-    <main id="content">
+{{ define "main" }}
+  <article class="page{{ with .File }} page-{{ .ContentBaseName }}{{ end }}">
+    <header class="page-header">
       <h1>{{ .Title }}</h1>
+    </header>
+    <div class="prose">
       {{ .Content }}
-    </main>
-    {{ partial "footer.html" . }}
-  </body>
-</html>
+    </div>
+  </article>
+{{ end }}

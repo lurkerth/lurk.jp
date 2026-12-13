@@ -1,13 +1,51 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>{{ partial "head.html" . }}</head>
-  <body>
-    {{ partial "nav.html" . }}
-    <main id="content">
-      <h1>lurk</h1>
-      <p>I'm passionate about networks — designing, configuring, and tinkering with them. MikroTik and Juniper are my favorite gear to work with.</p>
-      <p>I keep infrastructure secure, running smooth, and as simple as it can be. Open source and privacy drive everything I do.</p>
-    </main>
-    {{ partial "footer.html" . }}
-  </body>
-</html>
+{{ define "main" }}
+  <section class="hero">
+    <p class="kicker">systems, networking, and open source</p>
+    <h1>lurk</h1>
+    <p class="lede">I'm passionate about networks — designing, configuring, and tinkering with them. MikroTik and Juniper are my favorite gear to work with.</p>
+    <p>I keep infrastructure secure, running smooth, and as simple as it can be. Open source and privacy drive everything I do.</p>
+  </section>
+
+  <section class="band" aria-labelledby="focus-title">
+    <div class="section-head">
+      <h2 id="focus-title">focus</h2>
+    </div>
+    <ul class="focus-grid">
+      <li>
+        <h3>networks</h3>
+        <p>Designing, configuring, and tinkering. MikroTik and Juniper are my favorite gear to work with.</p>
+      </li>
+      <li>
+        <h3>security</h3>
+        <p>Infrastructure kept secure, running smooth, and as simple as it can be.</p>
+      </li>
+      <li>
+        <h3>open source</h3>
+        <p>Open source and privacy drive everything I do.</p>
+      </li>
+    </ul>
+  </section>
+
+  <section class="band" aria-labelledby="writing-title">
+    <div class="section-head">
+      <h2 id="writing-title">writing</h2>
+      <a href="/blog/">all posts</a>
+    </div>
+    <div class="post-list">
+      {{- range first 3 (where .Site.RegularPages "Section" "blog") }}
+        {{- partial "post-card.html" (dict "page" . "level" 3) }}
+      {{- end }}
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="elsewhere-title">
+    <div class="section-head">
+      <h2 id="elsewhere-title">elsewhere</h2>
+    </div>
+    <ul class="link-row">
+      <li><a href="https://github.com/lurkerth" rel="me noopener noreferrer" target="_blank">github<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+      <li><a href="/ssh.txt">ssh key</a></li>
+      <li><a href="/about/">about</a></li>
+    </ul>
+  </section>
+{{ end }}

@@ -1,0 +1,24 @@
+{{- $page := .page -}}
+{{- $level := .level -}}
+<article class="post-card">
+  {{- if not $page.Date.IsZero }}
+    <p class="post-card-meta">
+      <time datetime="{{ $page.Date.Format "2006-01-02" }}">{{ $page.Date.Format "2 January 2006" }}</time>
+    </p>
+  {{- end }}
+  {{- if eq $level 2 }}
+    <h2 class="post-card-title"><a href="{{ $page.RelPermalink }}">{{ $page.Title }}</a></h2>
+  {{- else }}
+    <h3 class="post-card-title"><a href="{{ $page.RelPermalink }}">{{ $page.Title }}</a></h3>
+  {{- end }}
+  {{- with $page.Description }}
+    <p class="post-card-desc">{{ . }}</p>
+  {{- end }}
+  {{- with $page.Params.tags }}
+    <p class="tags">
+      {{- range . }}
+        <a class="tag" href="/tags/{{ . | urlize }}/">{{ . }}</a>
+      {{- end }}
+    </p>
+  {{- end }}
+</article>

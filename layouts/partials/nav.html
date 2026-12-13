@@ -1,7 +1,15 @@
 <a class="skip-link" href="#content">skip to content</a>
-<nav class="menu">
-  <a href="/"{{ if .IsHome }} class="active"{{ end }}>home</a>
-  <a href="/blog/"{{ if eq .Section "blog" }} class="active"{{ end }}>blog</a>
-  <a href="/about/"{{ if eq .Slug "about" }} class="active"{{ end }}>about</a>
-  <a href="/rss/"{{ if eq .Slug "rss" }} class="active"{{ end }}>rss</a>
-</nav>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">
+      <img class="brand-mark" src="/favicon.svg" width="28" height="28" alt="" />
+      <span class="brand-text">lurk</span>
+    </a>
+    <nav class="menu" aria-label="primary">
+      <a href="/"{{ if .IsHome }} aria-current="page"{{ end }}>home</a>
+      <a href="/blog/"{{ if eq .Section "blog" }} aria-current="page"{{ end }}>blog</a>
+      <a href="/about/"{{ if eq .RelPermalink "/about/" }} aria-current="page"{{ end }}>about</a>
+      <a href="/rss/"{{ if eq .RelPermalink "/rss/" }} aria-current="page"{{ end }}>rss</a>
+    </nav>
+  </div>
+</header>

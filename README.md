@@ -15,7 +15,8 @@ content/
 layouts/
   index.html         home template
   _default/
-    single.html      page template (about)
+    baseof.html      shared document shell
+    single.html      page template (about, rss)
     list.html        generic list (tags)
     rss.xml          rss feed template
   blog/
@@ -25,6 +26,7 @@ layouts/
     head.html        shared head
     nav.html         shared navigation
     footer.html      shared footer
+    post-card.html   post card
   404.html           custom 404 page
   shortcodes/
     blanklink.html   external link
@@ -49,7 +51,8 @@ Output goes to `public/`. Redirects are generated from a `REDIRECTS_JSON` enviro
 
 - Hugo (static site generator)
 - Zero JavaScript
-- System fonts (Iowan Old Style / Palatino)
+- System fonts only (Iowan Old Style / Palatino, then P052 / Liberation Serif). No web fonts: the CSP sets `font-src 'none'`
+- Light and dark color schemes via `prefers-color-scheme`
 - RSS feed at `/blog/index.xml`
 - Security headers (CSP, HSTS, CORP, COOP, COEP)
 
