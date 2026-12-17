@@ -73,6 +73,7 @@ code {
 pre {
   font-size: 0.9rem;
   background: var(--code-bg);
+  border: 1px solid var(--bg2);
   padding: 1rem;
   overflow: auto;
 }
