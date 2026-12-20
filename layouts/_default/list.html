@@ -4,19 +4,33 @@
   <body>
     {{ partial "nav.html" . }}
     <main id="content">
-      <h1>{{ .Title | lower }}</h1>
-      {{ with .Pages }}
-        <ul>
-          {{ range . }}
-            <li>
-              <a href="{{ .RelPermalink }}"><strong>{{ .Title }}</strong></a>
-              {{ if .Date }}
-                <br>
-                <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "January 02, 2006" | lower }}</time>
-              {{ end }}
-            </li>
-          {{ end }}
-        </ul>
+      <h1>{{ if eq .Kind "term" }}#{{ end }}{{ .Title | lower }}</h1>
+      {{ if eq .Kind "taxonomy" }}
+        {{ with .Data.Terms.Alphabetical }}
+          <ul class="tag-list">
+            {{ range . }}
+              {{ $n := len .Pages }}
+              <li>
+                <a href="{{ .Page.RelPermalink }}">#{{ .Page.Title | lower }}</a>
+                <span class="meta">({{ $n }} {{ if eq $n 1 }}post{{ else }}posts{{ end }})</span>
+              </li>
+            {{ end }}
+          </ul>
+        {{ end }}
+      {{ else }}
+        {{ with .Pages }}
+          <ul class="post-list">
+            {{ range . }}
+              <li>
+                <a href="{{ .RelPermalink }}"><strong>{{ .Title }}</strong></a>
+                {{ if .Date }}
+                  <br>
+                  <time class="meta" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "January 02, 2006" | lower }}</time>
+                {{ end }}
+              </li>
+            {{ end }}
+          </ul>
+        {{ end }}
       {{ end }}
     </main>
     {{ partial "footer.html" . }}

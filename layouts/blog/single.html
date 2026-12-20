@@ -12,16 +12,16 @@
       <article>
         <header>
           <h1>{{ .Title }}</h1>
-          <strong>
+          <p class="meta">
             <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "January 02, 2006" | lower }}</time>
-            {{ with .Params.tags }}
+            {{- with .Params.tags }}
               /
               {{ range $i, $tag := . }}
                 {{- if $i }}, {{ end -}}
                 <a href="/tags/{{ $tag | urlize }}/">#{{ $tag }}</a>
               {{- end }}
-            {{ end }}
-          </strong>
+            {{- end }}
+          </p>
         </header>
         {{ .Content }}
         <div aria-hidden="true">⁂</div>
