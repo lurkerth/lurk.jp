@@ -1,5 +1,5 @@
 version: STSv1
-mode: testing
+mode: enforce
 mx: in1-smtp.messagingengine.com
 mx: in2-smtp.messagingengine.com
-max_age: 86400
+max_age: 604800
