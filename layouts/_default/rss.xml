@@ -3,10 +3,13 @@
   <channel>
     <title>{{ .Site.Title }}</title>
     <link>{{ .Permalink }}</link>
-    <description>{{ .Site.Title }}</description>
+    <description>{{ with .Site.Home.Description }}{{ . }}{{ else }}{{ .Site.Title }}{{ end }}</description>
     <atom:link href="{{ .Permalink }}index.xml" rel="self" type="application/rss+xml" />
+    {{- with .Pages.ByDate.Reverse }}
+    <lastBuildDate>{{ (index . 0).Date.Format "Mon, 02 Jan 2006 15:04:05 -0700" }}</lastBuildDate>
+    {{- end }}
     <image>
-      <url>{{ .Site.BaseURL }}favicon.svg</url>
+      <url>{{ .Site.BaseURL }}apple-touch-icon.png</url>
       <title>{{ .Site.Title }}</title>
       <link>{{ .Site.BaseURL }}</link>
     </image>

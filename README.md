@@ -26,11 +26,10 @@ layouts/
     nav.html         shared navigation
     footer.html      shared footer
   404.html           custom 404 page
-  shortcodes/
-    blanklink.html   external link
-static/
+assets/
   css/
-    style.css        main stylesheet
+    style.css        main stylesheet (Hugo Pipes)
+static/
   favicon.svg        svg favicon
   favicon.ico        ico favicon (for rss readers)
   _headers           security + cache headers

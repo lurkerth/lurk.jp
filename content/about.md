@@ -8,7 +8,7 @@ I come from a NetSecOps background, with experience across routing, switching, f
 
 **github:** <a href="https://github.com/lurkerth" rel="me noopener noreferrer" target="_blank">lurkerth</a>
 
-**email:** `hello [at] lurk [dot] jp`
+**email:** `hello [at] lurk [dot] jp` — [pgp](/hello.asc)
 
 **signal:** `lurk.11`
 

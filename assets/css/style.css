@@ -1,7 +1,6 @@
 :root {
   --primary: #f0d264;
   --bg: #282a36;
-  --bg1: #343647;
   --bg2: #44475a;
   --bg3: #6272a4;
   --fg: #d4d0c8;
@@ -32,7 +31,10 @@ nav { margin-top: 3rem; }
 
 .menu > a { margin-right: 1rem; }
 
-.menu a.active { color: var(--primary); border-bottom-color: var(--primary); }
+.menu a.active {
+  color: var(--fg);
+  border-bottom: 1px solid var(--primary);
+}
 .menu a.active:hover, .menu a.active:focus-visible { color: var(--bg); }
 
 main, footer { padding: 1rem 0; }

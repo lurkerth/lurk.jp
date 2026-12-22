@@ -78,4 +78,4 @@ This has been rock solid for me. Failover in seconds, automatic failback, and I 
 
 No scripts, no cron jobs, no netwatch hacks. Just routes.
 
-More posts coming soon. Probably about VLANs, WireGuard, or whatever else I feel like writing about. Stay tuned.
+If you want to send only selected destinations through a tunnel, I wrote that up in [policy-based routing over WireGuard](/blog/mikrotik-wireguard-pbr/).
