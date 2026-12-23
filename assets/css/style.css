@@ -161,3 +161,124 @@ img {
 @media (max-width: 600px) {
   pre { font-size: 0.82rem; padding: 0.75rem; line-height: 1.5; }
 }
+
+/* seasonal winter diorama — blended directly into #282a36, no hard frame */
+
+.xmas-section {
+  margin: 1.25rem 0 0.5rem;
+}
+
+.xmas-frame {
+  margin: 0;
+  background: transparent;
+  border: none;
+  padding: 0;
+  overflow: hidden;
+  line-height: 0;
+}
+
+.xmas-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Irregular, natural snowfall keyframes with varied sideways sway */
+
+@keyframes xmas-sway-a {
+  0%   { transform: translate3d(0, 0, 0); }
+  25%  { transform: translate3d(5px, 38px, 0); }
+  55%  { transform: translate3d(-3px, 84px, 0); }
+  80%  { transform: translate3d(4px, 122px, 0); }
+  100% { transform: translate3d(0, 152px, 0); }
+}
+
+@keyframes xmas-sway-b {
+  0%   { transform: translate3d(0, 0, 0); }
+  30%  { transform: translate3d(-6px, 46px, 0); }
+  65%  { transform: translate3d(5px, 99px, 0); }
+  100% { transform: translate3d(0, 152px, 0); }
+}
+
+@keyframes xmas-sway-c {
+  0%   { transform: translate3d(0, 0, 0); }
+  20%  { transform: translate3d(3px, 30px, 0); }
+  50%  { transform: translate3d(8px, 76px, 0); }
+  78%  { transform: translate3d(-4px, 118px, 0); }
+  100% { transform: translate3d(0, 152px, 0); }
+}
+
+@keyframes xmas-sway-d {
+  0%   { transform: translate3d(0, 0, 0); }
+  35%  { transform: translate3d(-8px, 53px, 0); }
+  70%  { transform: translate3d(3px, 106px, 0); }
+  100% { transform: translate3d(0, 152px, 0); }
+}
+
+@keyframes xmas-sway-e {
+  0%   { transform: translate3d(0, 0, 0); }
+  28%  { transform: translate3d(7px, 43px, 0); }
+  60%  { transform: translate3d(-5px, 91px, 0); }
+  85%  { transform: translate3d(2px, 129px, 0); }
+  100% { transform: translate3d(0, 152px, 0); }
+}
+
+@keyframes xmas-smoke {
+  0%   { transform: translate3d(0, 0, 0); opacity: 0; }
+  15%  { opacity: 0.75; }
+  60%  { transform: translate3d(4px, -13px, 0); opacity: 0.45; }
+  100% { transform: translate3d(9px, -24px, 0); opacity: 0; }
+}
+
+@keyframes xmas-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+@keyframes xmas-glow {
+  0%, 100% { opacity: 0.96; }
+  50% { opacity: 0.68; }
+}
+
+@keyframes xmas-lantern {
+  0%, 100% { opacity: 1; }
+  35% { opacity: 0.58; }
+  70% { opacity: 0.88; }
+}
+
+.snow-a { animation: xmas-sway-a 14.3s linear infinite -2.1s; }
+.snow-b { animation: xmas-sway-b 11.4s linear infinite -6.4s; }
+.snow-c { animation: xmas-sway-c  9.1s linear infinite -1.3s; }
+.snow-d { animation: xmas-sway-d  7.7s linear infinite -4.8s; }
+.snow-e { animation: xmas-sway-e 10.1s linear infinite -3.2s; }
+.snow-f { animation: xmas-sway-b  6.5s linear infinite -0.9s; }
+.snow-g { animation: xmas-sway-c  5.6s linear infinite -2.7s; }
+
+.smoke-1 { animation: xmas-smoke 4.8s ease-out infinite 0s; }
+.smoke-2 { animation: xmas-smoke 4.8s ease-out infinite -1.2s; }
+.smoke-3 { animation: xmas-smoke 4.8s ease-out infinite -2.4s; }
+.smoke-4 { animation: xmas-smoke 4.8s ease-out infinite -3.6s; }
+
+.twinkle-a { animation: xmas-twinkle 3.6s ease-in-out infinite; }
+.twinkle-b { animation: xmas-twinkle 4.4s ease-in-out infinite -1.8s; }
+
+.lights-a { animation: xmas-twinkle 2.6s ease-in-out infinite; }
+.lights-b { animation: xmas-twinkle 2.6s ease-in-out infinite -1.3s; }
+
+.window-glow { animation: xmas-glow 4.5s ease-in-out infinite; }
+.lantern-flicker { animation: xmas-lantern 2.2s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .snow-a, .snow-b, .snow-c, .snow-d, .snow-e, .snow-f, .snow-g,
+  .smoke-1, .smoke-2, .smoke-3, .smoke-4,
+  .twinkle-a, .twinkle-b,
+  .lights-a, .lights-b,
+  .window-glow, .lantern-flicker {
+    animation: none;
+  }
+  .smoke-1, .smoke-2, .smoke-3, .smoke-4 {
+    opacity: 0.45;
+  }
+}
