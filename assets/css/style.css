@@ -172,125 +172,188 @@ img {
   pre { font-size: 0.82rem; padding: 0.75rem; line-height: 1.5; }
 }
 
-/* seasonal winter diorama — blended directly into #282a36, no hard frame */
+/* homestead diorama — blended into #282a36 */
 
-.xmas-section {
-  margin: 1.25rem 0 0.5rem;
+.homestead-section { margin: 1.25rem 0 0.5rem; }
+.homestead-frame { margin: 0; overflow: hidden; line-height: 0; }
+.homestead-svg {
+  display: block; width: 100%; height: auto;
+  image-rendering: pixelated; image-rendering: crisp-edges;
 }
 
-.xmas-frame {
-  margin: 0;
-  background: transparent;
-  border: none;
-  padding: 0;
-  overflow: hidden;
-  line-height: 0;
+.homestead-svg [data-only-season],
+.homestead-svg [data-only-time] { display: none; }
+[data-season="winter"] [data-only-season="winter"],
+[data-season="spring"] [data-only-season="spring"],
+[data-season="summer"] [data-only-season="summer"],
+[data-season="autumn"] [data-only-season="autumn"],
+[data-time="day"] [data-only-time="day"],
+[data-time="night"] [data-only-time="night"] { display: inline; }
+
+@keyframes sway-a {
+  0% { transform: translate3d(0,0,0); }
+  25% { transform: translate3d(5px,38px,0); }
+  55% { transform: translate3d(-3px,84px,0); }
+  80% { transform: translate3d(4px,122px,0); }
+  100% { transform: translate3d(0,152px,0); }
 }
-
-.xmas-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+@keyframes sway-b {
+  0% { transform: translate3d(0,0,0); }
+  30% { transform: translate3d(-6px,46px,0); }
+  65% { transform: translate3d(5px,99px,0); }
+  100% { transform: translate3d(0,152px,0); }
 }
-
-/* Irregular, natural snowfall keyframes with varied sideways sway */
-
-@keyframes xmas-sway-a {
-  0%   { transform: translate3d(0, 0, 0); }
-  25%  { transform: translate3d(5px, 38px, 0); }
-  55%  { transform: translate3d(-3px, 84px, 0); }
-  80%  { transform: translate3d(4px, 122px, 0); }
-  100% { transform: translate3d(0, 152px, 0); }
+@keyframes sway-c {
+  0% { transform: translate3d(0,0,0); }
+  20% { transform: translate3d(3px,30px,0); }
+  50% { transform: translate3d(8px,76px,0); }
+  78% { transform: translate3d(-4px,118px,0); }
+  100% { transform: translate3d(0,152px,0); }
 }
-
-@keyframes xmas-sway-b {
-  0%   { transform: translate3d(0, 0, 0); }
-  30%  { transform: translate3d(-6px, 46px, 0); }
-  65%  { transform: translate3d(5px, 99px, 0); }
-  100% { transform: translate3d(0, 152px, 0); }
+@keyframes sway-d {
+  0% { transform: translate3d(0,0,0); }
+  35% { transform: translate3d(-8px,53px,0); }
+  70% { transform: translate3d(3px,106px,0); }
+  100% { transform: translate3d(0,152px,0); }
 }
-
-@keyframes xmas-sway-c {
-  0%   { transform: translate3d(0, 0, 0); }
-  20%  { transform: translate3d(3px, 30px, 0); }
-  50%  { transform: translate3d(8px, 76px, 0); }
-  78%  { transform: translate3d(-4px, 118px, 0); }
-  100% { transform: translate3d(0, 152px, 0); }
+@keyframes sway-e {
+  0% { transform: translate3d(0,0,0); }
+  28% { transform: translate3d(7px,43px,0); }
+  60% { transform: translate3d(-5px,91px,0); }
+  85% { transform: translate3d(2px,129px,0); }
+  100% { transform: translate3d(0,152px,0); }
 }
-
-@keyframes xmas-sway-d {
-  0%   { transform: translate3d(0, 0, 0); }
-  35%  { transform: translate3d(-8px, 53px, 0); }
-  70%  { transform: translate3d(3px, 106px, 0); }
-  100% { transform: translate3d(0, 152px, 0); }
+@keyframes smoke-rise {
+  0% { transform: translate3d(0,0,0); opacity: 0; }
+  15% { opacity: 0.75; }
+  60% { transform: translate3d(4px,-13px,0); opacity: 0.45; }
+  100% { transform: translate3d(9px,-24px,0); opacity: 0; }
 }
-
-@keyframes xmas-sway-e {
-  0%   { transform: translate3d(0, 0, 0); }
-  28%  { transform: translate3d(7px, 43px, 0); }
-  60%  { transform: translate3d(-5px, 91px, 0); }
-  85%  { transform: translate3d(2px, 129px, 0); }
-  100% { transform: translate3d(0, 152px, 0); }
-}
-
-@keyframes xmas-smoke {
-  0%   { transform: translate3d(0, 0, 0); opacity: 0; }
-  15%  { opacity: 0.75; }
-  60%  { transform: translate3d(4px, -13px, 0); opacity: 0.45; }
-  100% { transform: translate3d(9px, -24px, 0); opacity: 0; }
-}
-
-@keyframes xmas-twinkle {
+@keyframes twinkle {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.25; }
 }
-
-@keyframes xmas-glow {
+@keyframes glow {
   0%, 100% { opacity: 0.96; }
   50% { opacity: 0.68; }
 }
-
-@keyframes xmas-lantern {
+@keyframes lantern {
   0%, 100% { opacity: 1; }
   35% { opacity: 0.58; }
   70% { opacity: 0.88; }
 }
+@keyframes hotaru {
+  0%, 100% { opacity: 0.2; transform: translate3d(0,0,0); }
+  40% { opacity: 1; transform: translate3d(3px,-4px,0); }
+  70% { opacity: 0.45; transform: translate3d(-2px,2px,0); }
+}
 
-.snow-a { animation: xmas-sway-a 14.3s linear infinite -2.1s; }
-.snow-b { animation: xmas-sway-b 11.4s linear infinite -6.4s; }
-.snow-c { animation: xmas-sway-c  9.1s linear infinite -1.3s; }
-.snow-d { animation: xmas-sway-d  7.7s linear infinite -4.8s; }
-.snow-e { animation: xmas-sway-e 10.1s linear infinite -3.2s; }
-.snow-f { animation: xmas-sway-b  6.5s linear infinite -0.9s; }
-.snow-g { animation: xmas-sway-c  5.6s linear infinite -2.7s; }
+.snow-a, .drift-a { animation: sway-a 14.3s linear infinite -2.1s; }
+.snow-b, .drift-b { animation: sway-b 11.4s linear infinite -6.4s; }
+.snow-c { animation: sway-c 9.1s linear infinite -1.3s; }
+.snow-d { animation: sway-d 7.7s linear infinite -4.8s; }
+.snow-e { animation: sway-e 10.1s linear infinite -3.2s; }
+.snow-f { animation: sway-b 6.5s linear infinite -0.9s; }
+.snow-g { animation: sway-c 5.6s linear infinite -2.7s; }
+.petal-fall.drift-a, .leaf-fall.drift-a { animation-duration: 16s; }
+.petal-fall.drift-b, .leaf-fall.drift-b { animation-duration: 13s; }
 
-.smoke-1 { animation: xmas-smoke 4.8s ease-out infinite 0s; }
-.smoke-2 { animation: xmas-smoke 4.8s ease-out infinite -1.2s; }
-.smoke-3 { animation: xmas-smoke 4.8s ease-out infinite -2.4s; }
-.smoke-4 { animation: xmas-smoke 4.8s ease-out infinite -3.6s; }
+.smoke-1 { animation: smoke-rise 4.8s ease-out infinite 0s; }
+.smoke-2 { animation: smoke-rise 4.8s ease-out infinite -1.2s; }
+.smoke-3 { animation: smoke-rise 4.8s ease-out infinite -2.4s; }
+.smoke-4 { animation: smoke-rise 4.8s ease-out infinite -3.6s; }
+.twinkle-a { animation: twinkle 3.6s ease-in-out infinite; }
+.twinkle-b { animation: twinkle 4.4s ease-in-out infinite -1.8s; }
+.lights-a { animation: twinkle 2.6s ease-in-out infinite; }
+.lights-b { animation: twinkle 2.6s ease-in-out infinite -1.3s; }
+.window-glow { animation: glow 4.5s ease-in-out infinite; }
+.lantern-flicker { animation: lantern 2.2s ease-in-out infinite; }
+.fly-a { animation: hotaru 3.8s ease-in-out infinite; }
+.fly-b { animation: hotaru 4.6s ease-in-out infinite -1.4s; }
+.fly-c { animation: hotaru 5.2s ease-in-out infinite -2.3s; }
 
-.twinkle-a { animation: xmas-twinkle 3.6s ease-in-out infinite; }
-.twinkle-b { animation: xmas-twinkle 4.4s ease-in-out infinite -1.8s; }
+[data-time="day"] .window-glow,
+[data-time="day"] .lantern-flicker,
+[data-time="day"] .lights-a,
+[data-time="day"] .lights-b { opacity: .18; animation: none; }
+[data-time="day"] #diorama path[fill="#fff4c6"],
+[data-time="day"] #diorama path[fill="#f7d57e"] { fill: #d5ccb4; }
+[data-time="day"] #diorama path[fill="#e8cf9b"] { fill: #cfc6a8; }
+[data-season="spring"][data-time="day"] .sky-day { opacity: .96; }
+[data-season="summer"][data-time="day"] .sky-day { opacity: 1; }
+[data-season="autumn"][data-time="day"] .sky-day { opacity: .9; }
+[data-season="spring"][data-time="night"] .sky { opacity: .92; }
+[data-season="autumn"][data-time="night"] .sky { opacity: .94; }
 
-.lights-a { animation: xmas-twinkle 2.6s ease-in-out infinite; }
-.lights-b { animation: xmas-twinkle 2.6s ease-in-out infinite -1.3s; }
+[data-season="spring"] .cap-roof[fill="#edf3fa"] { fill: #c4a574; }
+[data-season="spring"] .cap-roof[fill="#d8e2ee"] { fill: #a4845c; }
+[data-season="spring"] .cap-roof[fill="#bccade"] { fill: #8a6d4a; }
+[data-season="spring"] .cap-roof[fill="#96a8c4"],
+[data-season="spring"] .cap-roof[fill="#4b5166"] { fill: #6b5340; }
+[data-season="spring"] .cap-ground[fill="#edf3fa"] { fill: #8eae78; }
+[data-season="spring"] .cap-ground[fill="#d8e2ee"] { fill: #6f9460; }
+[data-season="spring"] .cap-ground[fill="#bccade"] { fill: #5a7d4e; }
+[data-season="spring"] .cap-ground[fill="#96a8c4"],
+[data-season="spring"] .cap-ground[fill="#7487a8"] { fill: #4a6844; }
+[data-season="spring"] .cap-ground[fill="#4b5166"] { fill: #3d5638; }
+[data-season="spring"] .cap-trees[fill="#edf3fa"],
+[data-season="spring"] .cap-trees[fill="#d8e2ee"] { fill: #d7a0aa; }
+[data-season="spring"] .cap-trees[fill="#bccade"],
+[data-season="spring"] .cap-trees[fill="#96a8c4"] { fill: #c48490; }
+[data-season="spring"] #diorama path[fill="#466e53"] { fill: #6aaa62; }
+[data-season="spring"] #diorama path[fill="#33533f"] { fill: #4f8a55; }
+[data-season="spring"] #diorama path[fill="#568262"] { fill: #7cbc70; }
 
-.window-glow { animation: xmas-glow 4.5s ease-in-out infinite; }
-.lantern-flicker { animation: xmas-lantern 2.2s ease-in-out infinite; }
+[data-season="summer"] .cap-roof[fill="#edf3fa"] { fill: #b89568; }
+[data-season="summer"] .cap-roof[fill="#d8e2ee"] { fill: #9a754c; }
+[data-season="summer"] .cap-roof[fill="#bccade"] { fill: #7d5e3c; }
+[data-season="summer"] .cap-roof[fill="#96a8c4"],
+[data-season="summer"] .cap-roof[fill="#4b5166"] { fill: #5c452e; }
+[data-season="summer"] .cap-ground[fill="#edf3fa"] { fill: #5f8a4c; }
+[data-season="summer"] .cap-ground[fill="#d8e2ee"] { fill: #4a7340; }
+[data-season="summer"] .cap-ground[fill="#bccade"] { fill: #3d6236; }
+[data-season="summer"] .cap-ground[fill="#96a8c4"],
+[data-season="summer"] .cap-ground[fill="#7487a8"] { fill: #345830; }
+[data-season="summer"] .cap-ground[fill="#4b5166"] { fill: #2b4728; }
+[data-season="summer"] .cap-trees[fill="#edf3fa"],
+[data-season="summer"] .cap-trees[fill="#d8e2ee"] { fill: #3f7340; }
+[data-season="summer"] .cap-trees[fill="#bccade"],
+[data-season="summer"] .cap-trees[fill="#96a8c4"] { fill: #2f5a32; }
+[data-season="summer"] #diorama path[fill="#466e53"] { fill: #3f7340; }
+[data-season="summer"] #diorama path[fill="#33533f"] { fill: #2f5a32; }
+[data-season="summer"] #diorama path[fill="#1a2b22"] { fill: #1c3320; }
+
+[data-season="autumn"] .cap-roof[fill="#edf3fa"] { fill: #b08958; }
+[data-season="autumn"] .cap-roof[fill="#d8e2ee"] { fill: #946c42; }
+[data-season="autumn"] .cap-roof[fill="#bccade"] { fill: #785834; }
+[data-season="autumn"] .cap-roof[fill="#96a8c4"],
+[data-season="autumn"] .cap-roof[fill="#4b5166"] { fill: #5a4028; }
+[data-season="autumn"] .cap-ground[fill="#edf3fa"] { fill: #a67c42; }
+[data-season="autumn"] .cap-ground[fill="#d8e2ee"] { fill: #8a6a3a; }
+[data-season="autumn"] .cap-ground[fill="#bccade"] { fill: #735830; }
+[data-season="autumn"] .cap-ground[fill="#96a8c4"],
+[data-season="autumn"] .cap-ground[fill="#7487a8"] { fill: #5e4a2c; }
+[data-season="autumn"] .cap-ground[fill="#4b5166"] { fill: #4a3a24; }
+[data-season="autumn"] .cap-trees[fill="#edf3fa"],
+[data-season="autumn"] .cap-trees[fill="#d8e2ee"] { fill: #d4a017; }
+[data-season="autumn"] .cap-trees[fill="#bccade"],
+[data-season="autumn"] .cap-trees[fill="#96a8c4"] { fill: #c46a2d; }
+[data-season="autumn"] #diorama path[fill="#466e53"] { fill: #c45a32; }
+[data-season="autumn"] #diorama path[fill="#33533f"] { fill: #a33b2b; }
+[data-season="autumn"] #diorama path[fill="#568262"] { fill: #d4a017; }
+[data-season="autumn"] #diorama path[fill="#243c2f"] { fill: #7a3a24; }
+[data-season="autumn"] #diorama path[fill="#1a2b22"] { fill: #5a2c1c; }
 
 @media (prefers-reduced-motion: reduce) {
   .snow-a, .snow-b, .snow-c, .snow-d, .snow-e, .snow-f, .snow-g,
+  .drift-a, .drift-b, .petal-fall, .leaf-fall,
   .smoke-1, .smoke-2, .smoke-3, .smoke-4,
-  .twinkle-a, .twinkle-b,
-  .lights-a, .lights-b,
-  .window-glow, .lantern-flicker {
+  .twinkle-a, .twinkle-b, .lights-a, .lights-b,
+  .window-glow, .lantern-flicker, .fly-a, .fly-b, .fly-c {
     animation: none;
   }
-  .smoke-1, .smoke-2, .smoke-3, .smoke-4 {
-    opacity: 0.45;
-  }
+  .smoke-1, .smoke-2, .smoke-3, .smoke-4 { opacity: 0.45; }
+  .hotaru { opacity: 0.7; }
 }
 
 @media print {
@@ -304,7 +367,7 @@ img {
   nav,
   footer,
   .skip-link,
-  .xmas-section {
+  .homestead-section {
     display: none !important;
   }
 
