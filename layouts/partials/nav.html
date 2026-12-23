@@ -3,5 +3,6 @@
   <a href="/"{{ if .IsHome }} class="active" aria-current="page"{{ end }}>home</a>
   <a href="/blog/"{{ if eq .Section "blog" }} class="active" aria-current="page"{{ end }}>blog</a>
   <a href="/about/"{{ if eq .RelPermalink "/about/" }} class="active" aria-current="page"{{ end }}>about</a>
+  <a href="/colophon/"{{ if eq .RelPermalink "/colophon/" }} class="active" aria-current="page"{{ end }}>colophon</a>
   <a href="/rss/"{{ if eq .RelPermalink "/rss/" }} class="active" aria-current="page"{{ end }}>rss</a>
 </nav>
