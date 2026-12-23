@@ -271,6 +271,8 @@ img {
 .fly-a { animation: hotaru 3.8s ease-in-out infinite; }
 .fly-b { animation: hotaru 4.6s ease-in-out infinite -1.4s; }
 .fly-c { animation: hotaru 5.2s ease-in-out infinite -2.3s; }
+.sun-rays { transform-box: view-box; transform-origin: 35px 23px; animation: sun-rays 64s linear infinite; }
+@keyframes sun-rays { to { transform: rotate(1turn); } }
 
 [data-time="day"] .window-glow,
 [data-time="day"] .lantern-flicker,
@@ -349,7 +351,7 @@ img {
   .drift-a, .drift-b, .petal-fall, .leaf-fall,
   .smoke-1, .smoke-2, .smoke-3, .smoke-4,
   .twinkle-a, .twinkle-b, .lights-a, .lights-b,
-  .window-glow, .lantern-flicker, .fly-a, .fly-b, .fly-c {
+  .window-glow, .lantern-flicker, .fly-a, .fly-b, .fly-c, .sun-rays {
     animation: none;
   }
   .smoke-1, .smoke-2, .smoke-3, .smoke-4 { opacity: 0.45; }
