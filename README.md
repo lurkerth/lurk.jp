@@ -14,10 +14,6 @@ hugo server
 hugo --minify
 ```
 
-## Analytics
-
-Each HTML page includes the Web Analytics beacon.
-
 ## License
 
 [GPL-3.0](LICENSE)
