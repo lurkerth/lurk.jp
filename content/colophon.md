@@ -14,4 +14,4 @@ There is no client-side JavaScript. Pages stay small: HTML, one stylesheet, and 
 
 The source is on [GitHub](https://github.com/lurkerth/lurk.jp).
 
-The homepage stays under 100 KiB uncompressed, the 512kb.club green tier.
+The homepage stays under 100 KiB uncompressed.
