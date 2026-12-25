@@ -1,0 +1,5 @@
+{{- $anchor := .Anchor -}}
+<h{{ .Level }} id="{{ $anchor }}"{{- with .Attributes.class }} class="{{ . }}"{{ end }}>
+  {{- .Text | safeHTML -}}
+  {{- if and (eq .Page.Section "blog") (eq .Page.Kind "page") (or (eq .Level 2) (eq .Level 3)) }} <a class="heading-anchor" href="#{{ $anchor }}" aria-label="Permalink to {{ .PlainText }}">#</a>{{- end -}}
+</h{{ .Level }}>
