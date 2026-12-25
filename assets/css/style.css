@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --primary: #f0d264;
   --bg: #282a36;
   --bg2: #44475a;
@@ -7,6 +8,8 @@
   --fg-muted: #9c9db5;
   --code-bg: #2e3040;
 }
+
+::selection { background: #f0d264; color: #282a36; }
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -20,6 +23,25 @@ body {
   font-family: 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif;
   line-height: 1.6;
   -webkit-text-size-adjust: 100%;
+}
+
+h1, h2, h3, h4, h5, h6 { text-wrap: balance; }
+p { text-wrap: pretty; }
+
+.heading-anchor {
+  opacity: 0;
+  margin-left: 0.35em;
+  border-bottom: none;
+  color: var(--fg-muted);
+  font-weight: normal;
+}
+h2:hover .heading-anchor,
+h3:hover .heading-anchor,
+.heading-anchor:focus-visible { opacity: 1; }
+.heading-anchor:hover,
+.heading-anchor:focus-visible {
+  color: var(--bg);
+  background: var(--primary);
 }
 
 nav { margin-top: 3rem; }
@@ -370,6 +392,7 @@ img {
   nav,
   footer,
   .skip-link,
+  .heading-anchor,
   .homestead-section {
     display: none !important;
   }
