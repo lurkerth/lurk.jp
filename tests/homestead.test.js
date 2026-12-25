@@ -123,9 +123,17 @@ describe("HTML layer filtering", () => {
         if (time === "night") {
           assert.equal(html.includes('id="moon"'), true);
           assert.equal(html.includes('id="sun"'), false);
+          assert.equal(html.includes('id="sun-glow"'), false);
+          assert.equal(html.includes('id="sky-day"'), false);
         } else {
           assert.equal(html.includes('id="sun"'), true);
           assert.equal(html.includes('id="moon"'), false);
+          assert.equal(html.includes('id="sun-glow"'), true);
+          assert.equal(html.includes('id="sky-day"'), true);
+        }
+        if (season === "winter") {
+          assert.equal(html.includes('class="snow-fall snow-a"'), true);
+          assert.equal(/<g class="snow-fall[\s\S]*?<rect /.test(html), false);
         }
       }
     }
