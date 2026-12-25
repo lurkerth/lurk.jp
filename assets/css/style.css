@@ -189,6 +189,7 @@ img {
 [data-season="autumn"] [data-only-season="autumn"],
 [data-time="day"] [data-only-time="day"],
 [data-time="night"] [data-only-time="night"] { display: inline; }
+.homestead-svg defs [data-only-time] { display: revert; }
 
 @keyframes sway-a {
   0% { transform: translate3d(0,0,0); }
