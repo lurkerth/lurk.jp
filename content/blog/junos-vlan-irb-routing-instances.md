@@ -111,3 +111,5 @@ ping routing-instance prod 10.0.10.1
 ## Wrapping up
 
 Adding another isolated segment is a VLAN, an `irb`, and a `virtual-router` with its own default route. If two segments later need controlled traffic between them, send that through a firewall or SRX security zone, or leak selected prefixes with an explicit RIB-group or import policy, and keep the remaining tables out of `inet.0`.
+
+Merry Christmas, and may your routes stay where you put them.
