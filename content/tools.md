@@ -20,5 +20,5 @@ Small utilities I keep around, plus a few bitcoin and lightning tools.
 
 <ul class="tools-list">
   <li><a href="https://sats.lurk.jp">sats</a> — sats, BTC, EUR, and USD converter</li>
-  <li><a href="https://pay.lurk.jp">pay</a> — Lightning payment link and invoice generator</li>
+  <li><a href="https://pay.lurk.jp">pay</a> — pay me over lightning</li>
 </ul>
