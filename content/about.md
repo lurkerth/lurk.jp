@@ -13,3 +13,5 @@ I come from a NetSecOps background, with experience across routing, switching, f
 **signal:** `lurk.11`
 
 **lightning:** `cash [at] lurk [dot] jp`
+
+The [colophon](/colophon/) has notes on how this site is built. The blog feed is available over [rss](/rss/).
