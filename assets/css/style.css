@@ -59,6 +59,17 @@ nav { margin-top: 3rem; }
 }
 .menu a.active:hover, .menu a.active:focus-visible { color: var(--bg); }
 
+@media (max-width: 520px) {
+  .menu { flex-wrap: nowrap; }
+
+  .menu > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding-block: 0.35rem;
+  }
+}
+
 main, footer { padding: 1rem 0; }
 
 a {
