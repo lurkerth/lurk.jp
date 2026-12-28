@@ -207,6 +207,19 @@ describe("open graph card and page metadata", () => {
     assert.match(post, /aria-label="?Link to /);
   });
 
+  it("serves og.png with a cross-origin resource policy override", () => {
+    const headers = readFileSync(join(PUBLIC, "_headers"), "utf8");
+    const blocks = headers.split(/\n(?=\S)/);
+    const root = blocks.find((b) => b.startsWith("/*\n"));
+    const og = blocks.find((b) => b.startsWith("/og.png\n"));
+    assert.ok(root, "/* header block missing");
+    assert.ok(og, "/og.png header block missing");
+    assert.match(root, /^  Cross-Origin-Resource-Policy: same-origin$/m);
+    assert.match(og, /^  ! Cross-Origin-Resource-Policy$/m);
+    assert.match(og, /^  Cross-Origin-Resource-Policy: cross-origin$/m);
+    assert.doesNotMatch(og, /same-origin/);
+  });
+
   it("describes sats as a converter with mempool fees", () => {
     const tools = readFileSync(join(PUBLIC, "tools", "index.html"), "utf8");
     assert.match(
