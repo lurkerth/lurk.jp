@@ -28,20 +28,42 @@ body {
 h1, h2, h3, h4, h5, h6 { text-wrap: balance; }
 p { text-wrap: pretty; }
 
+h2, h3 { overflow-wrap: anywhere; }
+
 .heading-anchor {
   opacity: 0;
   margin-left: 0.35em;
+  padding: 0 0.12em;
   border-bottom: none;
   color: var(--fg-muted);
   font-weight: normal;
+  white-space: nowrap;
+  transition: opacity 140ms ease, color 140ms ease, background-color 140ms ease;
 }
 h2:hover .heading-anchor,
 h3:hover .heading-anchor,
+.heading-anchor:hover,
 .heading-anchor:focus-visible { opacity: 1; }
 .heading-anchor:hover,
 .heading-anchor:focus-visible {
   color: var(--bg);
   background: var(--primary);
+}
+.heading-anchor:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (hover: none), (max-width: 520px) {
+  .heading-anchor { opacity: 0.7; }
+}
+
+@media (max-width: 520px) {
+  .heading-anchor { margin-left: 0.28em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heading-anchor { transition: none; }
 }
 
 nav { margin-top: 3rem; }

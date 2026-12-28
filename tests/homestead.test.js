@@ -170,3 +170,48 @@ describe("homepage size budget", () => {
     console.log(report.join("\n"));
   });
 });
+
+function pngSize(filePath) {
+  const bytes = readFileSync(filePath);
+  assert.equal(bytes.subarray(0, 8).toString("binary"), "\x89PNG\r\n\x1a\n");
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
+describe("open graph card and page metadata", () => {
+  it("ships a 1200x630 og.png and matching social tags", () => {
+    const ogPath = join(PUBLIC, "og.png");
+    const size = pngSize(ogPath);
+    assert.equal(size.width, 1200);
+    assert.equal(size.height, 630);
+    assert.ok(statSync(ogPath).size < 20_000, "og.png should stay lightweight");
+
+    const home = readFileSync(join(PUBLIC, "index.html"), "utf8");
+    assert.match(home, /property="?og:image"? content="?https:\/\/lurk\.jp\/og\.png"?/);
+    assert.match(home, /property="?og:image:width"? content="?1200"?/);
+    assert.match(home, /property="?og:image:height"? content="?630"?/);
+    assert.match(home, /property="?og:image:alt"? content="?lurk\.jp — internet corner"?/);
+    assert.match(home, /property="?og:type"? content="?website"?/);
+    assert.match(home, /name="?twitter:card"? content="?summary_large_image"?/);
+    assert.match(home, /name="?twitter:image"? content="?https:\/\/lurk\.jp\/og\.png"?/);
+    assert.equal(home.includes("og-image.png"), false);
+    assert.equal(home.includes("·"), false);
+
+    const post = readFileSync(
+      join(PUBLIC, "blog", "mikrotik-dual-wan-failover", "index.html"),
+      "utf8",
+    );
+    assert.match(post, /property="?og:type"? content="?article"?/);
+    assert.match(post, /class="?heading-anchor"?/);
+    assert.match(post, /aria-label="?Link to /);
+  });
+
+  it("describes sats as a converter with mempool fees", () => {
+    const tools = readFileSync(join(PUBLIC, "tools", "index.html"), "utf8");
+    assert.match(
+      tools,
+      /BTC, sats, EUR and USD converter and mempool fees/,
+    );
+    assert.match(tools, /pay me over lightning/);
+    assert.equal(tools.includes("heading-anchor"), false);
+  });
+});
