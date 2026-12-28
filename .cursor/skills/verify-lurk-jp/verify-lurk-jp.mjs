@@ -987,13 +987,13 @@ async function checkHome(state) {
   assert(home.body.includes("homestead-section"), "homestead scene missing", failures);
   assert(!hasScript(home.body), "homepage must not include script tags", failures);
   assert(home.body.includes('href=/blog/') || home.body.includes('href="/blog/"'), "nav blog link missing", failures);
-  assert(/property="?og:image"? content="?https:\/\/lurk\.jp\/og\.png"?/.test(home.body), "homepage og:image should be https://lurk.jp/og.png", failures);
+  assert(/property="?og:image"? content="?https:\/\/lurk\.jp\/hotlink-ok\/og\.png"?/.test(home.body), "homepage og:image should be https://lurk.jp/hotlink-ok/og.png", failures);
   assert(/property="?og:type"? content="?website"?/.test(home.body), "homepage og:type should be website", failures);
   assert(/name="?twitter:card"? content="?summary_large_image"?/.test(home.body), "homepage twitter:card missing", failures);
   assert(!home.body.includes("heading-anchor"), "homepage titles should not include heading anchors", failures);
-  const og = await fetchPath(state.baseUrl, "/og.png");
-  assert(og.status === 200, `GET /og.png expected 200, got ${og.status}`, failures);
-  assert((og.headers["content-type"] || "").includes("image/png"), "/og.png should be image/png", failures);
+  const og = await fetchPath(state.baseUrl, "/hotlink-ok/og.png");
+  assert(og.status === 200, `GET /hotlink-ok/og.png expected 200, got ${og.status}`, failures);
+  assert((og.headers["content-type"] || "").includes("image/png"), "/hotlink-ok/og.png should be image/png", failures);
 
   const summerDay = await fetchPath(state.baseUrl, "/?season=summer&time=day");
   const section = homesteadSection(summerDay.body);
@@ -1158,7 +1158,7 @@ const SCREENSHOT_PAGES = [
   { id: "home", path: "/" },
   { id: "tools", path: "/tools/" },
   { id: "blog-post", path: "/blog/junos-vlan-irb-routing-instances/" },
-  { id: "og", path: "/og.png" },
+  { id: "og", path: "/hotlink-ok/og.png" },
 ];
 
 function chromeExecutable() {

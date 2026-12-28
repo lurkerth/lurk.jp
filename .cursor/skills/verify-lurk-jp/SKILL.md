@@ -79,7 +79,7 @@ Stable handles:
 - Scene overrides: `/?season=summer&time=day` and `/?season=winter&time=night`
 - Blog list: `/blog/` with `.post-list`
 - Feed: `/blog/index.xml`
-- Open Graph card: `/og.png`
+- Open Graph card: `/hotlink-ok/og.png`
 - Heading anchors: `a.heading-anchor` on blog post `h2` and `h3`
 - 404: unknown path returns status 404, `h1` `404`, `meta name=robots content=noindex`
 
@@ -93,7 +93,7 @@ Pass `--no-screenshots` to skip the browser pass. Pass `--screenshots` to captur
 
 `inspect` exits 0 for HTTP 404 when the custom error page is returned. Use `check --feature error-pages-and-headers` to assert that missing paths stay 404.
 
-HTTP checks cover status, copy, headers, and weight. The screenshot pass covers rendered layout, `/tools/`, blog heading anchors, and `/og.png`.
+HTTP checks cover status, copy, headers, and weight. The screenshot pass covers rendered layout, `/tools/`, blog heading anchors, and `/hotlink-ok/og.png`.
 
 ## Evidence
 

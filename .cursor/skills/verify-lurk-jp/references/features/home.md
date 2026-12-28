@@ -10,7 +10,7 @@ The homepage introduces lurk, shows the primary nav, and renders a seasonal home
 - `home-scene` renders `section.homestead-section` for the active season and time.
 - `home-scene-override` accepts `season` and `time` query overrides.
 - `home-weight` keeps each filtered homepage under 100 KiB uncompressed with CSS and icons.
-- `home-og` serves `/og.png` and points `og:image` at `https://lurk.jp/og.png`.
+- `home-og` serves `/hotlink-ok/og.png` and points `og:image` at `https://lurk.jp/hotlink-ok/og.png`.
 
 ## How to get to it (user POV)
 
@@ -28,7 +28,7 @@ Preconditions:
 - **Check home feature.** Run `node .cursor/skills/verify-lurk-jp/verify-lurk-jp.mjs check --feature home --pretty`. JSON `ok` is true. The result records the default homepage plus `/?season=summer&time=day` and `/?season=winter&time=night`.
 - **Day override.** The summer day body keeps the sun and drops the moon.
 - **Night override.** The winter night body keeps the moon and drops the sun.
-- **Open Graph card.** Run `node .cursor/skills/verify-lurk-jp/verify-lurk-jp.mjs inspect --path /og.png --pretty`. Status is 200 and the content type is `image/png`.
+- **Open Graph card.** Run `node .cursor/skills/verify-lurk-jp/verify-lurk-jp.mjs inspect --path /hotlink-ok/og.png --pretty`. Status is 200 and the content type is `image/png`.
 - **Rendered card.** `check --feature all` writes `og-desktop.png` and `og-mobile.png` in the same Playwright pass.
 - **Weight.** Run `node .cursor/skills/verify-lurk-jp/verify-lurk-jp.mjs weight --pretty`. Every season and time total stays under 102400 bytes.
 - **Proof.** Keep `check-home.json` and `weight.json` under the run evidence directory.

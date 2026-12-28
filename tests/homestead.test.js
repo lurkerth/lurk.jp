@@ -179,21 +179,21 @@ function pngSize(filePath) {
 
 describe("open graph card and page metadata", () => {
   it("ships a 1200x630 og.png and matching social tags", () => {
-    const ogPath = join(PUBLIC, "og.png");
+    const ogPath = join(PUBLIC, "hotlink-ok", "og.png");
     const size = pngSize(ogPath);
     assert.equal(size.width, 1200);
     assert.equal(size.height, 630);
     assert.ok(statSync(ogPath).size < 20_000, "og.png should stay lightweight");
 
     const home = readFileSync(join(PUBLIC, "index.html"), "utf8");
-    assert.match(home, /property="?og:image"? content="?https:\/\/lurk\.jp\/og\.png"?/);
+    assert.match(home, /property="?og:image"? content="?https:\/\/lurk\.jp\/hotlink-ok\/og\.png"?/);
     assert.match(home, /property="?og:image:width"? content="?1200"?/);
     assert.match(home, /property="?og:image:height"? content="?630"?/);
     assert.match(home, /property="?og:image:alt"? content="?lurk\.jp — internet corner"?/);
     assert.match(home, /property="?og:type"? content="?website"?/);
     assert.match(home, /property="?og:site_name"? content="?lurk\.jp"?/);
     assert.match(home, /name="?twitter:card"? content="?summary_large_image"?/);
-    assert.match(home, /name="?twitter:image"? content="?https:\/\/lurk\.jp\/og\.png"?/);
+    assert.match(home, /name="?twitter:image"? content="?https:\/\/lurk\.jp\/hotlink-ok\/og\.png"?/);
     assert.equal(home.includes("og-image.png"), false);
     assert.equal(existsSync(join(PUBLIC, "og-image.png")), false, "legacy og-image.png should not be shipped");
     assert.equal(home.includes("·"), false);
@@ -211,9 +211,9 @@ describe("open graph card and page metadata", () => {
     const headers = readFileSync(join(PUBLIC, "_headers"), "utf8");
     const blocks = headers.split(/\n(?=\S)/);
     const root = blocks.find((b) => b.startsWith("/*\n"));
-    const og = blocks.find((b) => b.startsWith("/og.png\n"));
+    const og = blocks.find((b) => b.startsWith("/hotlink-ok/og.png\n"));
     assert.ok(root, "/* header block missing");
-    assert.ok(og, "/og.png header block missing");
+    assert.ok(og, "/hotlink-ok/og.png header block missing");
     assert.match(root, /^  Cross-Origin-Resource-Policy: same-origin$/m);
     assert.match(og, /^  ! Cross-Origin-Resource-Policy$/m);
     assert.match(og, /^  Cross-Origin-Resource-Policy: cross-origin$/m);
