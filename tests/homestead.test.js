@@ -191,6 +191,7 @@ describe("open graph card and page metadata", () => {
     assert.match(home, /property="?og:image:height"? content="?630"?/);
     assert.match(home, /property="?og:image:alt"? content="?lurk\.jp — internet corner"?/);
     assert.match(home, /property="?og:type"? content="?website"?/);
+    assert.match(home, /property="?og:site_name"? content="?lurk\.jp"?/);
     assert.match(home, /name="?twitter:card"? content="?summary_large_image"?/);
     assert.match(home, /name="?twitter:image"? content="?https:\/\/lurk\.jp\/og\.png"?/);
     assert.equal(home.includes("og-image.png"), false);
