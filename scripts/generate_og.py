@@ -2,7 +2,7 @@
 """Render the lurk.jp Open Graph card.
 
 Borderless C3 card: dot grid, the favicon kanji 反 as a watermark,
-and the wordmark lurk.jp. Writes static/og.png.
+and the wordmark lurk.jp. Writes static/hotlink-ok/og.png.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "static" / "og.png"
+OUT = ROOT / "static" / "hotlink-ok" / "og.png"
 FAVICON = ROOT / "static" / "favicon.svg"
 
 WIDTH, HEIGHT = 1200, 630
