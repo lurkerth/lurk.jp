@@ -1,59 +1,104 @@
 #!/usr/bin/env python3
-"""Render static/og.png for lurk.jp Open Graph cards."""
+"""Render the lurk.jp Open Graph card.
 
+Borderless C3 card: dot grid, the favicon kanji 反 as a watermark,
+and the wordmark lurk.jp. Writes static/og.png and a byte-identical
+static/og-image.png for older links.
+"""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
-
-from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "static" / "og.png"
 LEGACY_OUT = ROOT / "static" / "og-image.png"
+FAVICON = ROOT / "static" / "favicon.svg"
+
 WIDTH, HEIGHT = 1200, 630
-BG = (0x28, 0x2A, 0x36)
-LINE = (0x44, 0x47, 0x5A)
-ACC = (0xF0, 0xD2, 0x64)
-MUTE = (0x9C, 0x9D, 0xB5)
-FONT = "/usr/share/fonts/opentype/urw-base35/P052-Roman.otf"
+BG = "#282a36"
+DOT = "#343746"
+INK = "#d4d0c8"
+ACCENT = "#f0d264"
+
+# Path of 反 from static/favicon.svg.
+KANJI_PATH = (
+    "M155 798V518C155 359 146 134 36 -17C65 -31 116 -66 138 -88C236 50 266 256 273 422H311"
+    "C354 309 409 213 480 135C405 83 318 45 222 21C247 -6 278 -57 293 -90C398 -57 493 -12 575 48"
+    "C657 -14 756 -60 876 -90C894 -56 929 -4 957 22C846 46 753 84 675 135C764 229 831 352 870 509"
+    "L785 543L763 538H275V679H916V798ZM710 422C678 342 633 273 576 215C518 274 472 343 439 422Z"
+)
+KANJI_TRANSFORM = "translate(4.140 24.456) scale(0.02389 -0.02389)"
+
+
+def build_svg() -> str:
+    favicon = FAVICON.read_text(encoding="utf-8")
+    if KANJI_PATH not in favicon or KANJI_TRANSFORM not in favicon:
+        raise SystemExit("static/favicon.svg no longer contains the expected 反 path")
+
+    dots: list[str] = []
+    first = True
+    for x in range(40, 1161, 40):
+        for y in range(35, 596, 40):
+            prefix = "  " if first else ""
+            dots.append(f'{prefix}<circle cx="{x}" cy="{y}" r="1.2" fill="{DOT}"/>')
+            first = False
+
+    lines = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}">',
+        f'  <rect width="{WIDTH}" height="{HEIGHT}" fill="{BG}"/>',
+        *dots,
+        '  <svg x="380" y="95" width="440" height="440" viewBox="0 0 32 32" opacity="0.085">',
+        f'    <path transform="{KANJI_TRANSFORM}" d="{KANJI_PATH}" fill="{ACCENT}"/>',
+        "  </svg>",
+        '  <text x="600" y="352" text-anchor="middle" font-family="DejaVu Serif, Georgia, serif" font-size="144" font-weight="700" letter-spacing="-1">',
+        f'    <tspan fill="{INK}">lurk</tspan><tspan fill="{ACCENT}">.jp</tspan>',
+        "  </text>",
+        "</svg>",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def chrome_binary() -> str:
+    for name in ("google-chrome", "chromium", "chromium-browser", "google-chrome-stable"):
+        found = shutil.which(name)
+        if found:
+            return found
+    raise SystemExit("Chrome or Chromium is required to render the Open Graph card")
+
+
+def render_png(svg: str, dest: Path) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        svg_path = Path(tmp) / "og.svg"
+        shot = Path(tmp) / "og.png"
+        svg_path.write_text(svg, encoding="utf-8")
+        subprocess.run(
+            [
+                chrome_binary(),
+                "--headless",
+                "--disable-gpu",
+                "--hide-scrollbars",
+                f"--window-size={WIDTH},{HEIGHT}",
+                f"--screenshot={shot}",
+                svg_path.resolve().as_uri(),
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        dest.write_bytes(shot.read_bytes())
 
 
 def main() -> None:
-    image = Image.new("RGB", (WIDTH, HEIGHT), BG)
-    draw = ImageDraw.Draw(image)
-
-    title_font = ImageFont.truetype(FONT, 140)
-    tag_font = ImageFont.truetype(FONT, 38)
-    title = "lurk.jp"
-    tagline = "internet corner"
-
-    title_box = draw.textbbox((0, 0), title, font=title_font)
-    tag_box = draw.textbbox((0, 0), tagline, font=tag_font)
-    title_w = title_box[2] - title_box[0]
-    title_h = title_box[3] - title_box[1]
-    tag_w = tag_box[2] - tag_box[0]
-    tag_h = tag_box[3] - tag_box[1]
-
-    gap = 30
-    rule_h = 2
-    block_h = title_h + gap + rule_h + gap + tag_h
-    top = (HEIGHT - block_h) // 2 - 6
-
-    title_x = (WIDTH - title_w) // 2 - title_box[0]
-    title_y = top - title_box[1]
-    draw.text((title_x, title_y), title, font=title_font, fill=ACC)
-
-    rule_w = 180
-    rule_y = top + title_h + gap
-    rule_x = (WIDTH - rule_w) // 2
-    draw.rectangle((rule_x, rule_y, rule_x + rule_w - 1, rule_y + rule_h - 1), fill=LINE)
-
-    tag_x = (WIDTH - tag_w) // 2 - tag_box[0]
-    tag_y = rule_y + rule_h + gap - tag_box[1]
-    draw.text((tag_x, tag_y), tagline, font=tag_font, fill=MUTE)
-
-    quantized = image.quantize(colors=24, method=Image.Quantize.MEDIANCUT)
-    quantized.save(OUT, format="PNG", optimize=True)
+    svg = build_svg()
+    render_png(svg, OUT)
     LEGACY_OUT.write_bytes(OUT.read_bytes())
     print(f"wrote {OUT} ({OUT.stat().st_size} bytes)")
+    print(f"wrote {LEGACY_OUT} ({LEGACY_OUT.stat().st_size} bytes)")
 
 
 if __name__ == "__main__":
