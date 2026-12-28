@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Rebuild committed curl homepage frames from the canonical 反 mask."""
 
 from __future__ import annotations
 
@@ -83,7 +82,7 @@ POLYS = [S1, S2, S3, S4]
 
 H = 30
 W = 30
-CANVAS = 36
+CANVAS = 42
 STROKE_FRAMES = (10, 12, 16, 12)
 HOLD_FRAMES = 2
 TIP_WINDOW = 0.09
