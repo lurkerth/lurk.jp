@@ -76,10 +76,8 @@ nav { margin-top: 3rem; }
 .menu > a { margin-right: 1rem; }
 
 .menu a.active {
-  color: var(--fg);
   border-bottom: 1px solid var(--primary);
 }
-.menu a.active:hover, .menu a.active:focus-visible { color: var(--bg); }
 
 @media (max-width: 520px) {
   .menu { flex-wrap: nowrap; }
