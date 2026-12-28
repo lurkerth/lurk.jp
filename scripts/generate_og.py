@@ -2,8 +2,7 @@
 """Render the lurk.jp Open Graph card.
 
 Borderless C3 card: dot grid, the favicon kanji 反 as a watermark,
-and the wordmark lurk.jp. Writes static/og.png and a byte-identical
-static/og-image.png for older links.
+and the wordmark lurk.jp. Writes static/og.png.
 """
 
 from __future__ import annotations
@@ -15,7 +14,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "static" / "og.png"
-LEGACY_OUT = ROOT / "static" / "og-image.png"
 FAVICON = ROOT / "static" / "favicon.svg"
 
 WIDTH, HEIGHT = 1200, 630
@@ -96,9 +94,7 @@ def render_png(svg: str, dest: Path) -> None:
 def main() -> None:
     svg = build_svg()
     render_png(svg, OUT)
-    LEGACY_OUT.write_bytes(OUT.read_bytes())
     print(f"wrote {OUT} ({OUT.stat().st_size} bytes)")
-    print(f"wrote {LEGACY_OUT} ({LEGACY_OUT.stat().st_size} bytes)")
 
 
 if __name__ == "__main__":
