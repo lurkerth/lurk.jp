@@ -55,6 +55,7 @@ Commands:
   links      Crawl internal hrefs from the mapped pages
   headers    Show response headers for a path (default /)
   weight     Measure homepage weight after scene filtering against 100 KiB
+  screenshots Capture desktop and mobile PNGs in one Playwright browser pass
   cleanup    Stop only the PID this run started; keep proof artifacts
   help       Show this text
 
@@ -65,6 +66,8 @@ Flags:
   --port N            Bind this port on launch (default: ephemeral free port)
   --path PATH         Path for inspect or headers (example: /blog/)
   --feature NAME      Feature for check: ${FEATURES.join(", ")}, or all
+  --screenshots       Force the Playwright screenshot pass during check
+  --no-screenshots    Skip screenshots during check --feature all
   --dry-run           For build, launch, serve, cleanup: report the plan only
   --help              Show this text
 
@@ -86,6 +89,8 @@ Examples:
   node .cursor/skills/verify-lurk-jp/verify-lurk-jp.mjs launch --run-id demo
   node .cursor/skills/verify-lurk-jp/verify-lurk-jp.mjs doctor --run-id demo
   node .cursor/skills/verify-lurk-jp/verify-lurk-jp.mjs check --feature home --run-id demo
+  node .cursor/skills/verify-lurk-jp/verify-lurk-jp.mjs check --feature all --run-id demo
+  node .cursor/skills/verify-lurk-jp/verify-lurk-jp.mjs screenshots --run-id demo
   node .cursor/skills/verify-lurk-jp/verify-lurk-jp.mjs cleanup --run-id demo
 `;
 
@@ -101,6 +106,7 @@ function parseArgs(argv) {
       : 0,
     path: "",
     feature: "",
+    screenshots: null,
   };
   const rest = [];
   for (let i = 0; i < argv.length; i += 1) {
@@ -117,6 +123,8 @@ function parseArgs(argv) {
     else if (arg.startsWith("--path=")) flags.path = arg.slice(7);
     else if (arg === "--feature") flags.feature = argv[++i] || "";
     else if (arg.startsWith("--feature=")) flags.feature = arg.slice(10);
+    else if (arg === "--screenshots") flags.screenshots = true;
+    else if (arg === "--no-screenshots") flags.screenshots = false;
     else if (arg.startsWith("-")) {
       fail(`Unknown flag ${arg}. Run with --help for the command list.`);
     } else rest.push(arg);
@@ -979,6 +987,13 @@ async function checkHome(state) {
   assert(home.body.includes("homestead-section"), "homestead scene missing", failures);
   assert(!hasScript(home.body), "homepage must not include script tags", failures);
   assert(home.body.includes('href=/blog/') || home.body.includes('href="/blog/"'), "nav blog link missing", failures);
+  assert(/property="?og:image"? content="?https:\/\/lurk\.jp\/og\.png"?/.test(home.body), "homepage og:image should be https://lurk.jp/og.png", failures);
+  assert(/property="?og:type"? content="?website"?/.test(home.body), "homepage og:type should be website", failures);
+  assert(/name="?twitter:card"? content="?summary_large_image"?/.test(home.body), "homepage twitter:card missing", failures);
+  assert(!home.body.includes("heading-anchor"), "homepage titles should not include heading anchors", failures);
+  const og = await fetchPath(state.baseUrl, "/og.png");
+  assert(og.status === 200, `GET /og.png expected 200, got ${og.status}`, failures);
+  assert((og.headers["content-type"] || "").includes("image/png"), "/og.png should be image/png", failures);
 
   const summerDay = await fetchPath(state.baseUrl, "/?season=summer&time=day");
   const section = homesteadSection(summerDay.body);
@@ -1017,6 +1032,11 @@ async function checkBlog(state) {
   assert(extractH1(post.body) === "Hello, world", "hello-world h1 mismatch", failures);
   assert(post.body.includes("/tags/meta/"), "hello-world should link tag meta", failures);
   assert(!hasScript(post.body), "blog post must not include script tags", failures);
+  assert(/property="?og:type"? content="?article"?/.test(post.body), "blog post og:type should be article", failures);
+  const headed = await fetchPath(state.baseUrl, "/blog/mikrotik-dual-wan-failover/");
+  assert(headed.status === 200, "dual-wan post missing", failures);
+  assert(headed.body.includes("heading-anchor"), "blog h2/h3 headings should include anchor links", failures);
+  assert(headed.body.includes('aria-label="Link to ') || headed.body.includes("aria-label=\"Link to "), "heading anchors need an aria-label", failures);
 
   const feed = await fetchPath(state.baseUrl, "/blog/index.xml");
   assert(feed.status === 200, "RSS feed missing", failures);
@@ -1061,6 +1081,9 @@ async function checkTools(state) {
     assert(page.body.includes(href), `tools page missing ${href}`, failures);
   }
   assert(!hasScript(page.body), "tools page must not include script tags", failures);
+  assert(page.body.includes("BTC, sats, EUR and USD converter and mempool fees"), "sats line should mention conversion and mempool fees", failures);
+  assert(page.body.includes("pay me over lightning"), "pay line should stay unchanged", failures);
+  assert(!page.body.includes("heading-anchor"), "tools headings should not include heading anchors", failures);
   return { feature: "tools", ok: failures.length === 0, failures, pages: [summarizePage(page)] };
 }
 
@@ -1127,6 +1150,140 @@ const CHECKERS = {
   "error-pages-and-headers": checkErrors,
 };
 
+const SCREENSHOT_VIEWPORTS = [
+  { name: "desktop", width: 1280, height: 800 },
+  { name: "mobile", width: 390, height: 844 },
+];
+const SCREENSHOT_PAGES = [
+  { id: "home", path: "/" },
+  { id: "tools", path: "/tools/" },
+  { id: "blog-post", path: "/blog/junos-vlan-irb-routing-instances/" },
+  { id: "og", path: "/og.png" },
+];
+
+function chromeExecutable() {
+  const candidates = [
+    process.env.CHROME_PATH,
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+  ].filter(Boolean);
+  return candidates.find((path) => existsSync(path)) || "";
+}
+
+async function loadPlaywright() {
+  const localEntry = join(SKILL_DIR, "node_modules", "playwright", "index.js");
+  try {
+    return await import("playwright");
+  } catch {
+    if (existsSync(localEntry)) {
+      return import(pathToFileURL(localEntry).href);
+    }
+    fail("Playwright is required for screenshots.", {
+      hint: "Run npm install --prefix .cursor/skills/verify-lurk-jp, then rerun check.",
+    });
+  }
+}
+
+async function captureScreenshots(state, runId) {
+  const failures = [];
+  const shots = [];
+  const evidenceDir = pathsFor(runId).evidence;
+  mkdirSync(evidenceDir, { recursive: true });
+  const playwright = await loadPlaywright();
+  const executablePath = chromeExecutable();
+  const browser = await playwright.chromium.launch({
+    headless: true,
+    executablePath: executablePath || undefined,
+    args: ["--no-sandbox", "--disable-dev-shm-usage"],
+  });
+  try {
+    for (const viewport of SCREENSHOT_VIEWPORTS) {
+      const mobile = viewport.name === "mobile";
+      const context = await browser.newContext({
+        viewport: { width: viewport.width, height: viewport.height },
+        deviceScaleFactor: 1,
+        isMobile: mobile,
+        hasTouch: mobile,
+      });
+      const page = await context.newPage();
+      for (const target of SCREENSHOT_PAGES) {
+        const url = new URL(target.path, state.baseUrl).toString();
+        const response = await page.goto(url, { waitUntil: "load" });
+        const status = response ? response.status() : 0;
+        assert(status === 200, `${target.path} screenshot expected 200, got ${status}`, failures);
+        if (target.id === "blog-post") {
+          const heading = page.locator("h2").first();
+          if (await heading.count()) {
+            await heading.scrollIntoViewIfNeeded();
+            if (!mobile) await heading.hover();
+          }
+          const anchors = page.locator("a.heading-anchor");
+          assert((await anchors.count()) > 0, "blog post screenshot page is missing heading anchors", failures);
+          const opacity = await anchors.first().evaluate((node) => getComputedStyle(node).opacity);
+          assert(
+            Number(opacity) > 0,
+            `${viewport.name} heading anchor stayed hidden (opacity ${opacity})`,
+            failures,
+          );
+        }
+        if (target.id === "tools") {
+          const body = await page.locator("body").innerText();
+          assert(
+            body.includes("BTC, sats, EUR and USD converter and mempool fees"),
+            "tools screenshot page is missing the sats mempool copy",
+            failures,
+          );
+        }
+        if (target.id !== "og") {
+          const overflow = await page.evaluate(() => ({
+            scrollWidth: document.documentElement.scrollWidth,
+            clientWidth: document.documentElement.clientWidth,
+          }));
+          assert(
+            overflow.scrollWidth <= overflow.clientWidth + 1,
+            `${target.path} ${viewport.name} has horizontal overflow (${overflow.scrollWidth} > ${overflow.clientWidth})`,
+            failures,
+          );
+        }
+        const file = join(evidenceDir, `${target.id}-${viewport.name}.png`);
+        await page.screenshot({
+          path: file,
+          fullPage: target.id === "tools" || target.id === "home",
+        });
+        shots.push({
+          id: target.id,
+          path: target.path,
+          viewport: viewport.name,
+          width: viewport.width,
+          height: viewport.height,
+          file,
+          status,
+        });
+      }
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+  return {
+    ok: failures.length === 0,
+    browserPasses: 1,
+    viewports: SCREENSHOT_VIEWPORTS,
+    shots,
+    failures,
+  };
+}
+
+async function cmdScreenshots(flags) {
+  const { runId, state } = await requireHealthy(flags);
+  const screenshots = await captureScreenshots(state, runId);
+  const payload = { runId, ...screenshots };
+  payload.evidence = saveEvidence(runId, "screenshots.json", payload);
+  emit(payload, flags, payload.ok ? 0 : 1);
+}
+
 async function cmdCheck(flags) {
   const { runId, state } = await requireHealthy(flags);
   const feature = flags.feature || "all";
@@ -1138,11 +1295,15 @@ async function cmdCheck(flags) {
   }
   const results = [];
   for (const name of names) results.push(await CHECKERS[name](state));
+  const takeShots =
+    flags.screenshots === true || (feature === "all" && flags.screenshots !== false);
+  const screenshots = takeShots ? await captureScreenshots(state, runId) : null;
   const payload = {
-    ok: results.every((item) => item.ok),
+    ok: results.every((item) => item.ok) && (!screenshots || screenshots.ok),
     runId,
     feature,
     results,
+    screenshots,
   };
   payload.evidence = saveEvidence(runId, `check-${feature}.json`, payload);
   emit(payload, flags, payload.ok ? 0 : 1);
@@ -1239,6 +1400,7 @@ async function main() {
   if (command === "launch" || command === "serve") return cmdLaunch(flags);
   if (command === "doctor") return cmdDoctor(flags);
   if (command === "check") return cmdCheck(flags);
+  if (command === "screenshots") return cmdScreenshots(flags);
   if (command === "inspect") return cmdInspect(flags);
   if (command === "routes") return cmdRoutes(flags);
   if (command === "links") return cmdLinks(flags);
