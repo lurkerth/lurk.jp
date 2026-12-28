@@ -1,9 +1,9 @@
 ---
 title: "rss"
-layout: single
+layout: rss
 description: "rss feed for lurk's blog"
 ---
 
-Subscribe to the blog using your preferred RSS reader:
+This is an RSS feed. Copy the URL into a feed reader:
 
 [https://lurk.jp/blog/index.xml](/blog/index.xml)
