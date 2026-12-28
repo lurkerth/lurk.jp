@@ -31,7 +31,7 @@ From the repo root:
 node .cursor/skills/verify-lurk-jp/verify-lurk-jp.mjs launch --pretty
 ```
 
-`launch` builds with `hugo --minify` into `/tmp/verify-lurk-jp/<run-id>/public/`, binds `127.0.0.1` on a free port, and starts a Node server for that run. The server applies `static/_headers`, serves `404.html` with status 404, and rewrites `/` with `functions/_scene.js`.
+`launch` builds with `hugo --minify` into `/tmp/verify-lurk-jp/<run-id>/public/`, binds `127.0.0.1` on a free port, and starts a Node server for that run. The server applies `static/_headers`, serves `404.html` with status 404, and invokes `functions/index.js` `onRequest` for `/` and `/index.html`, including streamed bodies. Node fetch is not a terminal client, so homepage checks stay HTML.
 
 Ready means `GET /` returns status 200, the title `lurk's internet corner`, and response header `X-Verify-Lurk-Jp-Run` equal to the run id. The launch JSON includes `runId`, `pid`, `port`, `baseUrl`, and `evidenceDir`.
 
@@ -138,7 +138,7 @@ Repo commands this skill relies on:
 
 ```sh
 hugo --minify
-node --test tests/homestead.test.js
+node --test tests/*.test.js
 ```
 
 `generate_redirects.sh` writes `public/_redirects` from `REDIRECTS_JSON` during the production build. Local verification does not need that secret.

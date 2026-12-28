@@ -1,9 +1,10 @@
 import { applyScene, resolveScene } from "./_scene.js";
+import { homepageKind, terminalResponse } from "./_curl.js";
 
 function cacheHeaders(response) {
   const headers = new Headers(response.headers);
   headers.set("Cache-Control", "private, no-store");
-  headers.set("Vary", "Accept-Encoding");
+  headers.set("Vary", "Accept-Encoding, User-Agent");
   return headers;
 }
 
@@ -51,5 +52,7 @@ async function handle(context) {
 export async function onRequest(context) {
   const method = context.request.method;
   if (method !== "GET" && method !== "HEAD") return context.next();
+  const kind = homepageKind(context.request);
+  if (kind !== "html") return terminalResponse(kind);
   return handle(context);
 }
