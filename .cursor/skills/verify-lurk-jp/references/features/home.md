@@ -36,6 +36,7 @@ Preconditions:
 ## Gotchas
 
 - Built HTML is minified, so attributes may be unquoted (`data-season=winter`). Match both quoted and unquoted forms.
-- A plain file server of `public/` skips `functions/_scene.js`. Drive the helper server so `/` is rewritten.
+- A plain file server of `public/` skips `functions/index.js`. Drive the helper server so `/` and `/index.html` go through `onRequest`, including streamed bodies.
+- Node fetch is not a terminal client. Homepage checks stay HTML. `curl` with a terminal User-Agent receives the ANSI card.
 - The unfiltered `public/index.html` still contains every season layer. Weight checks must apply `applyScene` first.
 - CSS filenames include a fingerprint hash. Discover the file under the isolated `css/` directory.

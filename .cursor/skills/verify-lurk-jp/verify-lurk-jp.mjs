@@ -80,10 +80,11 @@ State and proof:
   Current run pointer:${POINTER_PATH}
 
 The local server serves the Hugo output, applies static/_headers, returns
-404.html with status 404, and rewrites / and /index.html with functions/_scene.js
-the same way Cloudflare Pages Functions do. Redirects in production come from
-the runtime secret REDIRECTS_JSON. This tool never reads, prints, or writes
-redirect mappings. If REDIRECTS_JSON is set, doctor reports only that it is set.
+404.html with status 404, and invokes functions/index.js onRequest for / and
+/index.html, including streamed bodies. Node fetch is not a terminal client, so
+those homepage checks stay HTML. Redirects in production come from the runtime
+secret REDIRECTS_JSON. This tool never reads, prints, or writes redirect
+mappings. If REDIRECTS_JSON is set, doctor reports only that it is set.
 
 Examples:
   node .cursor/skills/verify-lurk-jp/verify-lurk-jp.mjs launch --run-id demo
@@ -337,6 +338,54 @@ async function loadSceneModule() {
   return import(pathToFileURL(scenePath).href);
 }
 
+async function loadHomepageModule() {
+  const homepagePath = join(REPO_ROOT, "functions/index.js");
+  return import(pathToFileURL(homepagePath).href);
+}
+
+function requestFromNode(req, url, method) {
+  const headers = new Headers();
+  for (const [key, value] of Object.entries(req.headers)) {
+    if (value === undefined) continue;
+    if (Array.isArray(value)) {
+      for (const item of value) headers.append(key, item);
+    } else {
+      headers.set(key, value);
+    }
+  }
+  return new Request(url, { method, headers });
+}
+
+async function writeWebResponse(req, res, response, extraHeaders) {
+  const out = { ...extraHeaders };
+  response.headers.forEach((value, key) => {
+    out[key] = value;
+  });
+  res.writeHead(response.status, out);
+  if (req.method === "HEAD" || !response.body) {
+    res.end();
+    return;
+  }
+  const reader = response.body.getReader();
+  const cancel = () => {
+    reader.cancel().catch(() => {});
+  };
+  req.on("close", cancel);
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = Buffer.from(value);
+      if (!res.write(chunk)) {
+        await new Promise((resolve) => res.once("drain", resolve));
+      }
+    }
+  } finally {
+    req.off("close", cancel);
+    res.end();
+  }
+}
+
 function isHomepage(urlPath) {
   const pathname = urlPath.split("?")[0];
   return pathname === "/" || pathname === "/index.html";
@@ -348,7 +397,7 @@ async function startWorker(runId, port, publicDir) {
   const headerRules = existsSync(headersPath)
     ? parseHeadersFile(readFileSync(headersPath, "utf8"))
     : [];
-  const scene = await loadSceneModule();
+  const homepage = await loadHomepageModule();
 
   const server = http.createServer(async (req, res) => {
     try {
@@ -381,12 +430,16 @@ async function startWorker(runId, port, publicDir) {
           return;
         }
         const html = readFileSync(indexPath, "utf8");
-        const request = new Request(url, { method, headers: req.headers });
-        const resolved = scene.resolveScene(request);
-        const rewritten = scene.applyScene(html, resolved.season, resolved.time);
-        headers["Cache-Control"] = "private, no-store";
-        headers.Vary = "Accept-Encoding";
-        send(200, indexPath, rewritten, { "Content-Type": "text/html; charset=utf-8" });
+        const request = requestFromNode(req, url, method);
+        const response = await homepage.onRequest({
+          request,
+          next: async () =>
+            new Response(html, {
+              status: 200,
+              headers: { "Content-Type": "text/html; charset=utf-8" },
+            }),
+        });
+        await writeWebResponse(req, res, response, headers);
         return;
       }
 
