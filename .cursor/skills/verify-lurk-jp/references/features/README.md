@@ -15,7 +15,8 @@ This directory is the maintained source for verifying the user-facing behavior o
 - Start every recipe from a healthy launched instance unless its preconditions say otherwise.
 - Prefer route paths, heading text, and `aria-label=primary` over CSS position.
 - Treat every command as literal.
-- The site has no client-side JavaScript. Drive it with HTTP fetches through `verify-lurk-jp`.
+- The site has no client-side JavaScript. Drive HTTP checks through `verify-lurk-jp`.
+- Rendered layout proof comes from `check --feature all`, which captures desktop and mobile screenshots in one Playwright pass.
 - Keep proof artifacts during cleanup.
 
 ## Proof and skip reporting
