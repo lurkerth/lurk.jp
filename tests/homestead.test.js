@@ -145,7 +145,6 @@ describe("homepage size budget", () => {
     const homes = [
       ["en", join(PUBLIC, "index.html")],
       ["ja", join(PUBLIC, "ja", "index.html")],
-      ["es", join(PUBLIC, "es", "index.html")],
     ];
     const report = [];
     for (const [lang, indexPath] of homes) {

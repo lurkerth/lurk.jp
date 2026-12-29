@@ -36,10 +36,3 @@ disableDefaultSiteRedirect = true
     disableKinds = ["sitemap"]
     [languages.ja.params]
       author = "lurk"
-  [languages.es]
-    locale = "es-ES"
-    title = "el rincón de internet de lurk"
-    weight = 3
-    disableKinds = ["sitemap"]
-    [languages.es.params]
-      author = "lurk"
