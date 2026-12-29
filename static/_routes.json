@@ -1,14 +1,5 @@
 {
   "version": 1,
   "include": ["/*"],
-  "exclude": [
-    "/css/*",
-    "/favicon.ico",
-    "/favicon.svg",
-    "/apple-touch-icon.png",
-    "/hotlink-ok/*",
-    "/.well-known/*",
-    "/robots.txt",
-    "/rss.css"
-  ]
+  "exclude": []
 }
