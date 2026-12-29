@@ -105,6 +105,17 @@ nav.menu { margin-top: 3rem; }
     min-height: 40px;
     padding-block: 0.35rem;
   }
+
+  .tools-list a,
+  footer a {
+    display: inline-block;
+    min-height: 40px;
+    padding-block: 0.45rem;
+  }
+
+  .post-list a {
+    padding-block: 0.6rem;
+  }
 }
 
 main, footer { padding: 1rem 0; }
