@@ -150,7 +150,10 @@ describe("internal link rewriting", () => {
       rewritten,
       /hreflang="x-default" href="https:\/\/lurk\.jp\/blog\/"/,
     );
-    assert.equal(rewritten.includes("?lang="), false);
+    assert.equal(
+      /<(?:link)[^>]*(?:canonical|hreflang)[^>]*\?lang=/.test(rewritten),
+      false,
+    );
     assert.match(rewritten, /<a href="\/blog\/\?lang=es">blog<\/a>/);
   });
 });
@@ -333,6 +336,6 @@ describe("Pages Function language rewrite", () => {
     assert.match(body, /hreflang="es" href="https:\/\/lurk\.jp\/es\/blog\/"/);
     assert.equal(body.includes("hreflang=\"en\" href=\"https://lurk.jp/blog/?lang="), false);
     assert.equal(body.includes("canonical\" href=\"https://lurk.jp/es/blog/?lang="), false);
-    assert.match(body, /href=\/about\/\?lang=es/);
+    assert.match(body, /href="\/about\/\?lang=es"/);
   });
 });

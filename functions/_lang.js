@@ -130,8 +130,10 @@ function splitHref(href) {
   return { path, query, hash };
 }
 
-function isAssetPath(pathname) {
-  return /\.(css|xml|png|svg|ico|txt|json|js|map|woff2?)$/i.test(pathname);
+export function isAssetPath(pathname) {
+  return /\.(css|xml|png|jpe?g|gif|webp|svg|ico|txt|json|js|map|woff2?)$/i.test(
+    pathname,
+  );
 }
 
 export function rewriteHref(href, { stripPrefix, explicitLang }) {
@@ -159,17 +161,28 @@ export function rewriteHref(href, { stripPrefix, explicitLang }) {
   return absolute ? `https://lurk.jp${next}` : next;
 }
 
+function isIdentityLink(tag) {
+  return /\brel\s*=\s*["']?canonical["']?/i.test(tag) || /\bhreflang\s*=/i.test(tag);
+}
+
 export function rewriteHtml(html, options) {
-  return html.replace(
+  const held = [];
+  const masked = html.replace(/<link\b[^>]*>/gi, (tag) => {
+    if (!isIdentityLink(tag)) return tag;
+    held.push(tag);
+    return `<!--lurk-id-${held.length - 1}-->`;
+  });
+  const rewritten = masked.replace(
     /\b(href|action)=("([^"]*)"|'([^']*)'|([^\s>]+))/gi,
     (full, attr, _quoted, d, s, bare) => {
       const value = d ?? s ?? bare ?? "";
-      const rewritten = rewriteHref(value, options);
-      if (rewritten === value) return full;
+      const next = rewriteHref(value, options);
+      if (next === value) return full;
       const quote = d != null ? '"' : s != null ? "'" : "";
-      return `${attr}=${quote}${rewritten}${quote}`;
+      return `${attr}=${quote}${next}${quote}`;
     },
   );
+  return rewritten.replace(/<!--lurk-id-(\d+)-->/g, (_, index) => held[Number(index)]);
 }
 
 export function rewriteResponseHtml(html, request, servedLang) {
