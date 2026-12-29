@@ -42,7 +42,7 @@ set interfaces ge-0/0/4 unit 0 family ethernet-switching interface-mode trunk
 set interfaces ge-0/0/4 unit 0 family ethernet-switching vlan members [ prod dmz mgmt ]
 ```
 
-Deja `ge-0/0/0` fuera de `ethernet-switching`. Ese puerto es el uplink L3 etiquetado que se usa en el paso siguiente de routing-instance.
+Deja `ge-0/0/0` fuera de `ethernet-switching`. Ese puerto es el uplink L3 etiquetado que se usa más adelante para configurar las routing-instances.
 
 ## 3. Configurar los gateways IRB
 
@@ -91,9 +91,9 @@ Los VLAN ID en `ge-0/0/0` son independientes de las VLAN del switch. Reutilizar 
 
 ### Cuidado con inet.0 y los IRB inactivos
 
-Si creas `irb.20` y omites `set routing-instances dmz interface irb.20`, ese IRB se queda en `inet.0`. Las rutas connected de todas las interfaces que siguen en la tabla por defecto se alcanzan entre sí, así que `dmz` enruta en silencio hacia lo que quede en `inet.0`.
+Si creas `irb.20` y omites `set routing-instances dmz interface irb.20`, ese IRB se queda en `inet.0`. El switch sigue enrutando entre todas las redes conectadas que queden en la tabla por defecto, así que `dmz` puede comunicarse con ellas sin mostrar ningún aviso.
 
-Un `irb` también se queda en `up/down` hasta que al menos un puerto físico miembro de esa VLAN está operationalmente `up`. Puertos de acceso desconectados, o un trunk que no lleva la VLAN, dejan el gateway inalcanzable aunque la dirección esté committed.
+Un `irb` también se queda en `up/down` hasta que al menos un puerto físico miembro de esa VLAN está `up`. Si los puertos de acceso están desconectados o el trunk no transporta esa VLAN, no se puede acceder al gateway aunque la configuración se haya aplicado.
 
 ## 5. Verificar la separación
 
@@ -110,6 +110,6 @@ ping routing-instance prod 10.0.10.1
 
 ## Cierre
 
-Añadir otro segmento aislado es una VLAN, un `irb` y un `virtual-router` con su propia ruta por defecto. Si más adelante dos segmentos necesitan tráfico controlado entre ellos, pásalo por un firewall o una security zone de SRX, o filtra prefijos concretos con un RIB-group o una política de import explícita, y deja el resto de tablas fuera de `inet.0`.
+Añadir otro segmento aislado es una VLAN, un `irb` y un `virtual-router` con su propia ruta por defecto. Si más adelante dos segmentos necesitan tráfico controlado entre ellos, pásalo por un firewall o una security zone de SRX, o pasa solo determinados prefijos de una tabla a otra con un RIB-group o una política de import explícita, y deja el resto de tablas fuera de `inet.0`.
 
 Feliz Navidad, y que las rutas se queden donde las dejaste.

@@ -1,7 +1,13 @@
 {{- $is404 := eq .Kind "404" -}}
 {{- $isArticle := and (eq .Type "blog") (eq .Kind "page") -}}
 {{- $pageTitle := .Title -}}
-{{- if or (eq .Kind "taxonomy") (eq .Kind "term") $is404 -}}
+{{- if $is404 -}}
+  {{- if eq .Site.Language.Lang "es" -}}
+    {{- $pageTitle = "404" -}}
+  {{- else -}}
+    {{- $pageTitle = .Title | lower -}}
+  {{- end -}}
+{{- else if or (eq .Kind "taxonomy") (eq .Kind "term") -}}
   {{- $pageTitle = .Title | lower -}}
 {{- end -}}
 {{- $enURL := .Permalink -}}
