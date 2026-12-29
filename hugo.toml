@@ -31,7 +31,7 @@ disableDefaultSiteRedirect = true
       author = "lurk"
   [languages.ja]
     locale = "ja-JP"
-    title = "lurkのインターネットコーナー"
+    title = "lurkのネットの片隅"
     weight = 2
     disableKinds = ["sitemap"]
     [languages.ja.params]
