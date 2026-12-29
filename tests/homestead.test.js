@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import {
@@ -9,10 +9,10 @@ import {
   timeFromHour,
   zonedParts,
 } from "../functions/_scene.js";
+import { BUDGET, pageWeight, referencedAssets } from "./page-weight.js";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const PUBLIC = join(ROOT, "public");
-const BUDGET = 102400;
 const SEASONS = ["winter", "spring", "summer", "autumn"];
 const TIMES = ["day", "night"];
 
@@ -144,25 +144,28 @@ describe("homepage size budget", () => {
   it("keeps every season/time homepage under 100 KiB uncompressed", () => {
     const indexPath = join(PUBLIC, "index.html");
     const html = readFileSync(indexPath, "utf8");
-    const cssFiles = readdirSync(join(PUBLIC, "css")).filter((name) =>
-      name.endsWith(".css"),
+    const refs = referencedAssets(html);
+    assert.equal(
+      refs.some((ref) => ref.includes("favicon.ico")),
+      false,
+      "homepage must not link favicon.ico",
     );
-    assert.equal(cssFiles.length, 1, "expected a single built CSS file");
-    const extras =
-      statSync(join(PUBLIC, "css", cssFiles[0])).size +
-      statSync(join(PUBLIC, "favicon.ico")).size +
-      statSync(join(PUBLIC, "favicon.svg")).size +
-      statSync(join(PUBLIC, "apple-touch-icon.png")).size;
+    assert.equal(
+      refs.filter((ref) => ref.includes("homestead")).length,
+      1,
+      "homepage must load the house stylesheet once",
+    );
 
     const report = [];
     for (const season of SEASONS) {
       for (const time of TIMES) {
         const filtered = applyScene(html, season, time);
-        const total = Buffer.byteLength(filtered) + extras;
-        report.push(`${season}/${time}: ${total} bytes`);
+        const weight = pageWeight(PUBLIC, indexPath, filtered);
+        report.push(`${season}/${time}: ${weight.bytes} bytes`);
+        assert.deepEqual(weight.duplicates, []);
         assert.ok(
-          total < BUDGET,
-          `${season}/${time} is ${total} bytes, over ${BUDGET}`,
+          weight.bytes < BUDGET,
+          `${season}/${time} is ${weight.bytes} bytes, over ${BUDGET}`,
         );
         assert.equal(filtered.includes(`data-only-season="${season === "winter" ? "spring" : "winter"}"`), false);
       }
