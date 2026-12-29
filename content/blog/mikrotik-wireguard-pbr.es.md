@@ -38,7 +38,7 @@ add dst-address=0.0.0.0/0 gateway=wg0 routing-table=wg-route
 
 ## 3. Casar destinos y marcar el tráfico
 
-Mete en un `address-list` las IP o prefijos que quieras enrutar por el túnel, y marca en `prerouting` las conexiones coincidentes y su tabla de routing:
+Mete en un `address-list` las IP o prefijos que quieras enrutar por el túnel, y en `prerouting`, marca las conexiones coincidentes y asigna su tabla de routing:
 
 ```
 /ip firewall address-list
@@ -81,11 +81,11 @@ Como WireGuard añade overhead, el handshake TLS a veces se queda colgado si PMT
 add chain=forward out-interface=wg0 protocol=tcp tcp-flags=syn action=change-mss new-mss=clamp-to-pmtu passthrough=yes
 ```
 
-## 5. Cerrar si el túnel cae
+## 5. Bloquear el tráfico si cae el túnel
 
 Por defecto, si `wg0` cae y su ruta en `wg-route` queda inactiva, RouterOS vuelve a `main` y ese tráfico se escapa por la WAN habitual.
 
-Si prefieres tirarlo antes que filtrarlo, añade una ruta blackhole con distancia mayor en la misma tabla:
+Si prefieres descartar ese tráfico antes que dejarlo salir por otra interfaz, añade una ruta blackhole con distancia mayor en la misma tabla:
 
 ```
 /ip route

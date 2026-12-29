@@ -57,7 +57,7 @@ Ahora hace falta que `8.8.8.8` y `9.9.9.9` dejen de responder para dar WAN1 por 
 
 ## Extra: routing por origen
 
-A veces quieres que cierto tráfico salga siempre por una WAN concreta. Las tablas y las reglas de routing lo dejan trivial:
+A veces quieres que cierto tráfico salga siempre por una WAN concreta. Esto se hace fácilmente con tablas y reglas de routing:
 
 ```
 /routing table
