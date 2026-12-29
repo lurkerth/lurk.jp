@@ -33,7 +33,7 @@ add dst-address=0.0.0.0/0 gateway=8.8.4.4 distance=2 check-gateway=ping scope=30
 
 WAN1 の上流が落ちると `8.8.8.8` への ping が失敗し、そのデフォルトルートが inactive になり、通信は WAN2 に移ります。WAN1 が戻ればルートも戻ります。
 
-### ISP ゲートウェイへの check-gateway に注意
+### 2.1 ISP ゲートウェイへの check-gateway に注意
 
 distance の違うデフォルトルートを2本置き、`check-gateway=ping` を付ける方法は、ISP 側のゲートウェイが ping に答えているあいだは動きます。その先が落ちていても PPPoE セッションが上がったままなら、ルーターはその経路へ送り続けます。
 

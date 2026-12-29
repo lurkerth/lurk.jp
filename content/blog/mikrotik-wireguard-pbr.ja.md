@@ -52,7 +52,7 @@ add chain=prerouting in-interface-list=LAN connection-mark=wg-conn action=mark-r
 
 `in-interface-list=LAN` で絞るのが大事です。`wg0` から戻ってきたパケットは `main` に残り、トンネルへ折り返さず LAN のホストへ届きます。
 
-### FastTrack に注意
+### 3.1 FastTrack に注意
 
 `/ip firewall filter` にデフォルトの `fasttrack-connection` ルールがあると、fasttrack されたパケットは mangle を飛ばします。最初のパケットは `wg0` から出ますが、残りは黙って通常の WAN に戻ります。
 

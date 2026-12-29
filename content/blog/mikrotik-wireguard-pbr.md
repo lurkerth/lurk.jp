@@ -52,7 +52,7 @@ add chain=prerouting in-interface-list=LAN connection-mark=wg-conn action=mark-r
 
 Matching `in-interface-list=LAN` matters: return packets coming back from `wg0` stay in `main` so they reach your LAN hosts instead of looping back into the tunnel.
 
-### Watch out for FastTrack
+### 3.1 Watch out for FastTrack
 
 If you run the default `fasttrack-connection` rule in `/ip firewall filter`, fasttracked packets bypass mangle. The first packet leaves over `wg0`, and the rest silently fall back to your regular WAN.
 

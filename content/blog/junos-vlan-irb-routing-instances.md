@@ -89,7 +89,7 @@ Each instance now owns its table: `prod.inet.0`, `dmz.inet.0`, and `mgmt.inet.0`
 
 The VLAN IDs on `ge-0/0/0` are independent of the switch VLANs. Reusing 10, 20, and 99 keeps the mapping obvious on the upstream firewall or router. On SRX the same IRB and routing-instance statements apply; forwarding still needs those interfaces in security zones.
 
-### Watch out for inet.0 and inactive IRBs
+### 4.1 Watch out for inet.0 and inactive IRBs
 
 If you create `irb.20` and omit `set routing-instances dmz interface irb.20`, that IRB stays in `inet.0`. Connected routes for every interface still in the default table are reachable from each other, so `dmz` silently routes to whatever else remains in `inet.0`.
 
