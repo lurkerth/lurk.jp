@@ -93,7 +93,6 @@ describe("query and path language", () => {
     assert.equal(localizePath("/blog/", "ja"), "/ja/blog/");
     assert.equal(localizePath("/ja/about/", "en"), "/about/");
     assert.equal(stripLangPrefix("/ja/tools/"), "/tools/");
-    assert.equal(stripLangPrefix("/es/tools/"), "/es/tools/");
   });
 });
 
@@ -367,50 +366,12 @@ describe("Pages Function language rewrite", () => {
     assert.match(body, /href="\/about\/\?lang=ja"/);
   });
 
-  it("redirects retired /es paths to the English equivalent", async () => {
-    for (const path of ["/es", "/es/"]) {
+  it("returns the normal 404 for /es paths", async () => {
+    for (const path of ["/es", "/es/", "/es/blog/", "/es/about/", "/es/blog/index.xml"]) {
       const response = await dispatch(`https://lurk.jp${path}`);
-      assert.equal(response.status, 301);
-      const target = redirectTarget(response);
-      assert.equal(target.pathname, "/");
-      assert.equal(target.search, "");
+      assert.equal(response.status, 404, path);
+      assert.equal(response.headers.get("location"), null, path);
     }
-
-    const nested = await dispatch("https://lurk.jp/es/blog/");
-    assert.equal(nested.status, 301);
-    assert.equal(redirectTarget(nested).pathname, "/blog/");
-
-    const head = await dispatch("https://lurk.jp/es/about/", {}, "HEAD");
-    assert.equal(head.status, 301);
-    assert.equal(redirectTarget(head).pathname, "/about/");
-  });
-
-  it("preserves the query string on /es redirects except lang", async () => {
-    const response = await dispatch(
-      "https://lurk.jp/es/blog/?season=summer&lang=es&time=day",
-    );
-    assert.equal(response.status, 301);
-    const target = redirectTarget(response);
-    assert.equal(target.pathname, "/blog/");
-    assert.equal(target.searchParams.get("season"), "summer");
-    assert.equal(target.searchParams.get("time"), "day");
-    assert.equal(target.searchParams.has("lang"), false);
-
-    const home = await dispatch("https://lurk.jp/es/?lang=ja");
-    assert.equal(home.status, 301);
-    const homeTarget = redirectTarget(home);
-    assert.equal(homeTarget.pathname, "/");
-    assert.equal(homeTarget.search, "");
-  });
-
-  it("redirects retired /es feed URLs before asset handling", async () => {
-    const feed = await dispatch("https://lurk.jp/es/blog/index.xml", {
-      "Accept-Language": "ja",
-    });
-    assert.equal(feed.status, 301);
-    const target = redirectTarget(feed);
-    assert.equal(target.pathname, "/blog/index.xml");
-    assert.equal(target.search, "");
   });
 
   it("redirects public /ja paths to the same path with ?lang=ja", async () => {

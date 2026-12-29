@@ -98,17 +98,6 @@ function stripPrefixPath(pathname, prefix) {
   return pathname.slice(prefix.length + 1) || "/";
 }
 
-export function retiredEsRedirect(request) {
-  const method = request.method;
-  if (method !== "GET" && method !== "HEAD") return null;
-  const url = new URL(request.url);
-  const stripped = stripPrefixPath(url.pathname, "es");
-  if (stripped == null) return null;
-  url.pathname = stripped;
-  url.searchParams.delete("lang");
-  return Response.redirect(url.toString(), 301);
-}
-
 export function rewritePublicJaUrls(text) {
   return String(text).replace(
     /(https:\/\/lurk\.jp)?\/ja(\/[^"'<\s]*)?/g,

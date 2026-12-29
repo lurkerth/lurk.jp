@@ -7,7 +7,6 @@ import {
   publicJaRedirect,
   queryLang,
   resolveLang,
-  retiredEsRedirect,
   rewriteHref,
   rewritePublicJaUrls,
   rewriteResponseHtml,
@@ -166,9 +165,6 @@ async function handleHtml(context, response) {
 export async function onRequest(context) {
   const method = context.request.method;
   if (method !== "GET" && method !== "HEAD") return context.next();
-
-  const retired = retiredEsRedirect(context.request);
-  if (retired) return retired;
 
   const hiddenJa = publicJaRedirect(context.request);
   if (hiddenJa) return hiddenJa;
