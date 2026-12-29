@@ -6,6 +6,7 @@ import {
   queryLang,
   resolveLang,
   rewriteHref,
+  rewriteHtml,
   stripLangPrefix,
 } from "../functions/_lang.js";
 import { onRequest } from "../functions/index.js";
@@ -127,6 +128,34 @@ describe("internal link rewriting", () => {
       "https://paste.lurk.jp",
     );
   });
+
+  it("does not copy ?lang= or strip prefixes on canonical and hreflang URLs", () => {
+    const html = [
+      '<link rel="canonical" href="https://lurk.jp/ja/blog/">',
+      '<link rel="alternate" hreflang="en" href="https://lurk.jp/blog/">',
+      '<link rel="alternate" hreflang="ja" href="https://lurk.jp/ja/blog/">',
+      '<link rel="alternate" hreflang="es" href="https://lurk.jp/es/blog/">',
+      '<link rel="alternate" hreflang="x-default" href="https://lurk.jp/blog/">',
+      '<a href="/ja/blog/">blog</a>',
+    ].join("");
+    const rewritten = rewriteHtml(html, {
+      stripPrefix: true,
+      explicitLang: "es",
+    });
+    assert.match(rewritten, /rel="canonical" href="https:\/\/lurk\.jp\/ja\/blog\/"/);
+    assert.match(rewritten, /hreflang="en" href="https:\/\/lurk\.jp\/blog\/"/);
+    assert.match(rewritten, /hreflang="ja" href="https:\/\/lurk\.jp\/ja\/blog\/"/);
+    assert.match(rewritten, /hreflang="es" href="https:\/\/lurk\.jp\/es\/blog\/"/);
+    assert.match(
+      rewritten,
+      /hreflang="x-default" href="https:\/\/lurk\.jp\/blog\/"/,
+    );
+    assert.equal(
+      /<(?:link)[^>]*(?:canonical|hreflang)[^>]*\?lang=/.test(rewritten),
+      false,
+    );
+    assert.match(rewritten, /<a href="\/blog\/\?lang=es">blog<\/a>/);
+  });
 });
 
 describe("Pages Function language rewrite", () => {
@@ -142,8 +171,42 @@ describe("Pages Function language rewrite", () => {
     "/es/404.html": "<!doctype html><html lang=es><body><h1>404</h1><p>página no encontrada.</p></body></html>",
   };
 
+  const files = {
+    "/blog/index.xml": {
+      body: "<rss><channel><title>en feed</title></channel></rss>",
+      type: "application/xml",
+    },
+    "/ja/blog/index.xml": {
+      body: "<rss><channel><title>ja feed</title></channel></rss>",
+      type: "application/xml",
+    },
+    "/es/blog/index.xml": {
+      body: "<rss><channel><title>es feed</title></channel></rss>",
+      type: "application/xml",
+    },
+    "/tags/junos/index.xml": {
+      body: "<rss><channel><title>en tag feed</title></channel></rss>",
+      type: "application/xml",
+    },
+    "/sitemap.xml": {
+      body: "<urlset><url><loc>https://lurk.jp/</loc></url></urlset>",
+      type: "application/xml",
+    },
+    "/css/style.css": {
+      body: "body{color:#fff}",
+      type: "text/css; charset=utf-8",
+    },
+  };
+
   function assetResponse(url) {
     const pathname = new URL(url).pathname;
+    const file = files[pathname];
+    if (file) {
+      return new Response(file.body, {
+        status: 200,
+        headers: { "content-type": file.type },
+      });
+    }
     const html = pages[pathname];
     if (!html) {
       return new Response(pages["/404.html"], {
@@ -214,5 +277,65 @@ describe("Pages Function language rewrite", () => {
     assert.equal(missing.status, 404);
     assert.match(body, /ページが見つかりません/);
     assert.equal(missing.headers.get("set-cookie"), null);
+  });
+
+  it("never negotiates RSS feeds or other non-HTML files", async () => {
+    const english = files["/blog/index.xml"].body;
+    for (const headers of [
+      {},
+      { "Accept-Language": "en" },
+      { "Accept-Language": "es-ES" },
+      { "Accept-Language": "ja" },
+    ]) {
+      const feed = await dispatch("https://lurk.jp/blog/index.xml", headers);
+      assert.equal(feed.status, 200);
+      assert.equal(await feed.text(), english);
+      assert.match(feed.headers.get("content-type") || "", /xml/);
+    }
+
+    const forced = await dispatch("https://lurk.jp/blog/index.xml?lang=es", {
+      "Accept-Language": "ja",
+    });
+    assert.equal(await forced.text(), english);
+
+    const spanish = await dispatch("https://lurk.jp/es/blog/index.xml", {
+      "Accept-Language": "ja",
+    });
+    assert.equal(await spanish.text(), files["/es/blog/index.xml"].body);
+
+    const japanese = await dispatch("https://lurk.jp/ja/blog/index.xml", {
+      "Accept-Language": "es-ES",
+    });
+    assert.equal(await japanese.text(), files["/ja/blog/index.xml"].body);
+
+    const tagFeed = await dispatch("https://lurk.jp/tags/junos/index.xml", {
+      "Accept-Language": "es-ES",
+    });
+    assert.equal(await tagFeed.text(), files["/tags/junos/index.xml"].body);
+
+    const sitemap = await dispatch("https://lurk.jp/sitemap.xml", {
+      "Accept-Language": "es-ES",
+    });
+    assert.equal(sitemap.status, 200);
+    assert.equal(await sitemap.text(), files["/sitemap.xml"].body);
+
+    const css = await dispatch("https://lurk.jp/css/style.css", {
+      "Accept-Language": "ja",
+    });
+    assert.equal(await css.text(), files["/css/style.css"].body);
+  });
+
+  it("keeps canonical and hreflang stable when ?lang= is present", async () => {
+    pages["/es/blog/"] =
+      '<!doctype html><html lang=es><head><link rel="canonical" href="https://lurk.jp/es/blog/"><link rel="alternate" hreflang="en" href="https://lurk.jp/blog/"><link rel="alternate" hreflang="ja" href="https://lurk.jp/ja/blog/"><link rel="alternate" hreflang="es" href="https://lurk.jp/es/blog/"><link rel="alternate" hreflang="x-default" href="https://lurk.jp/blog/"></head><body><h1>blog</h1><a href="/es/about/">x</a></body></html>';
+    const response = await dispatch("https://lurk.jp/blog/?lang=es");
+    const body = await response.text();
+    assert.match(body, /lang=es/);
+    assert.match(body, /rel="canonical" href="https:\/\/lurk\.jp\/es\/blog\/"/);
+    assert.match(body, /hreflang="ja" href="https:\/\/lurk\.jp\/ja\/blog\/"/);
+    assert.match(body, /hreflang="es" href="https:\/\/lurk\.jp\/es\/blog\/"/);
+    assert.equal(body.includes("hreflang=\"en\" href=\"https://lurk.jp/blog/?lang="), false);
+    assert.equal(body.includes("canonical\" href=\"https://lurk.jp/es/blog/?lang="), false);
+    assert.match(body, /href="\/about\/\?lang=es"/);
   });
 });

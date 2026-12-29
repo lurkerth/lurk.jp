@@ -2,6 +2,7 @@ import { applyScene, resolveScene } from "./_scene.js";
 import { homepageKind, terminalResponse } from "./_curl.js";
 import {
   addVary,
+  isAssetPath,
   localizePath,
   queryLang,
   resolveLang,
@@ -165,6 +166,8 @@ export async function onRequest(context) {
     const kind = homepageKind(context.request);
     if (kind !== "html") return terminalResponse(kind);
   }
+
+  if (isAssetPath(url.pathname)) return context.next();
 
   const lang = resolveLang(context.request);
   let response = await fetchLocalized(context, lang);

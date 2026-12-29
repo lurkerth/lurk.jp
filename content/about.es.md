@@ -4,7 +4,7 @@ layout: single
 description: "sobre lurk — redes, seguridad y código abierto"
 ---
 
-Vengo de NetSecOps, con experiencia en routing, switching, firewalls y seguridad de infraestructura a escala empresarial.
+Me dedico a NetSecOps: routing, switching, firewalls y seguridad de infraestructura a escala empresarial.
 
 **github:** <a href="https://github.com/lurkerth" rel="me noopener noreferrer" target="_blank">lurkerth</a>
 

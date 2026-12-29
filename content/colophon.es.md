@@ -6,7 +6,7 @@ description: "cómo está hecho lurk.jp — HTML estático, CSS y poco peso"
 
 Este sitio es HTML y CSS estáticos, generados con [Hugo](https://gohugo.io/).
 
-El texto usa una pila serif del sistema. El código usa la monoespaciada del sistema. No se carga ninguna fuente web.
+El texto usa una pila serif del sistema. El código usa la monoespaciada del sistema. No se carga ninguna fuente.
 
 La paleta es oscura: fondo `#282a36`, texto `#d4d0c8`, acento `#f0d264` y `#9c9db5` para lo secundario.
 
