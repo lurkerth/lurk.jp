@@ -22,7 +22,6 @@ describe("page weight budget", () => {
       const homePages = new Set([
         join(PUBLIC, "index.html"),
         join(PUBLIC, "ja", "index.html"),
-        join(PUBLIC, "es", "index.html"),
       ]);
       const pages = homePages.has(htmlPath)
         ? ["winter", "spring", "summer", "autumn"].flatMap((season) =>
@@ -82,11 +81,6 @@ describe("page weight budget", () => {
       join(PUBLIC, "ja", "blog", "junos-vlan-irb-routing-instances", "index.html"),
       "utf8",
     );
-    const esLong = readFileSync(
-      join(PUBLIC, "es", "blog", "junos-vlan-irb-routing-instances", "index.html"),
-      "utf8",
-    );
     assert.match(jaLong, /class="?toc-label"?>目次</);
-    assert.match(esLong, /class="?toc-label"?>contenidos</);
   });
 });
