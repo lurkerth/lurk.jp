@@ -1,0 +1,181 @@
+// Cookie-free language resolution: ?lang= overrides path prefix, then Accept-Language.
+
+export const LANGS = ["en", "ja", "es"];
+const LANG_SET = new Set(LANGS);
+const PREFIXED = ["ja", "es"];
+
+export function queryLang(request) {
+  try {
+    const raw = new URL(request.url).searchParams.get("lang");
+    if (raw == null || raw === "") return null;
+    const value = raw.trim().toLowerCase();
+    return LANG_SET.has(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function pathLang(pathname) {
+  for (const lang of PREFIXED) {
+    if (pathname === `/${lang}` || pathname.startsWith(`/${lang}/`)) return lang;
+  }
+  return null;
+}
+
+export function stripLangPrefix(pathname) {
+  const lang = pathLang(pathname);
+  if (!lang) return pathname || "/";
+  const stripped = pathname.slice(lang.length + 1);
+  return stripped ? stripped : "/";
+}
+
+export function localizePath(pathname, lang) {
+  const bare = stripLangPrefix(pathname || "/");
+  if (lang === "en") return bare;
+  if (bare === "/") return `/${lang}/`;
+  return `/${lang}${bare.startsWith("/") ? bare : `/${bare}`}`;
+}
+
+function parseAcceptLanguage(header) {
+  if (!header) return [];
+  const out = [];
+  for (const part of String(header).split(",")) {
+    const bits = part.trim().split(";");
+    const tag = (bits[0] || "").trim().toLowerCase();
+    if (!tag) continue;
+    let q = 1;
+    for (let i = 1; i < bits.length; i += 1) {
+      const match = /^\s*q\s*=\s*([0-9]*\.?[0-9]+)\s*$/i.exec(bits[i]);
+      if (!match) continue;
+      const parsed = Number(match[1]);
+      q = Number.isFinite(parsed) ? Math.min(1, Math.max(0, parsed)) : 0;
+    }
+    out.push({ tag, q });
+  }
+  return out;
+}
+
+function bestMatch(entries, prefix) {
+  let q = -1;
+  let index = Infinity;
+  for (let i = 0; i < entries.length; i += 1) {
+    const { tag, q: weight } = entries[i];
+    if (weight <= 0) continue;
+    if (tag === prefix || tag.startsWith(`${prefix}-`)) {
+      if (weight > q) {
+        q = weight;
+        index = i;
+      }
+    }
+  }
+  return { q, index };
+}
+
+export function langFromAccept(header) {
+  const entries = parseAcceptLanguage(header);
+  let best = { lang: "en", q: -1, index: Infinity };
+  for (const lang of LANGS) {
+    const match = bestMatch(entries, lang);
+    if (match.q < 0) continue;
+    if (match.q > best.q || (match.q === best.q && match.index < best.index)) {
+      best = { lang, q: match.q, index: match.index };
+    }
+  }
+  return best.q < 0 ? "en" : best.lang;
+}
+
+export function resolveLang(request) {
+  return (
+    queryLang(request) ||
+    pathLang(new URL(request.url).pathname) ||
+    langFromAccept(request.headers.get("Accept-Language"))
+  );
+}
+
+export function addVary(headers, token) {
+  const current = headers.get("Vary") || "";
+  const tokens = current
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+  if (!tokens.some((item) => item.toLowerCase() === token.toLowerCase())) {
+    tokens.push(token);
+  }
+  headers.set("Vary", tokens.join(", "));
+  return headers;
+}
+
+function isInternalHref(href) {
+  if (!href) return false;
+  if (href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("data:")) {
+    return false;
+  }
+  if (/^https?:\/\//i.test(href)) {
+    try {
+      return new URL(href).hostname === "lurk.jp";
+    } catch {
+      return false;
+    }
+  }
+  return href.startsWith("/");
+}
+
+function splitHref(href) {
+  const hashIndex = href.indexOf("#");
+  const hash = hashIndex >= 0 ? href.slice(hashIndex) : "";
+  const withoutHash = hashIndex >= 0 ? href.slice(0, hashIndex) : href;
+  const queryIndex = withoutHash.indexOf("?");
+  const query = queryIndex >= 0 ? withoutHash.slice(queryIndex + 1) : "";
+  const path = queryIndex >= 0 ? withoutHash.slice(0, queryIndex) : withoutHash;
+  return { path, query, hash };
+}
+
+function isAssetPath(pathname) {
+  return /\.(css|xml|png|svg|ico|txt|json|js|map|woff2?)$/i.test(pathname);
+}
+
+export function rewriteHref(href, { stripPrefix, explicitLang }) {
+  if (!isInternalHref(href)) return href;
+  let absolute = false;
+  let working = href;
+  if (/^https?:\/\//i.test(href)) {
+    absolute = true;
+    const url = new URL(href);
+    working = `${url.pathname}${url.search}${url.hash}`;
+  }
+  const parts = splitHref(working);
+  let pathname = parts.path || "/";
+  if (isAssetPath(pathname)) {
+    return href;
+  }
+  if (stripPrefix) pathname = stripLangPrefix(pathname);
+  let query = parts.query;
+  if (explicitLang) {
+    const params = new URLSearchParams(query);
+    params.set("lang", explicitLang);
+    query = params.toString();
+  }
+  const next = `${pathname}${query ? `?${query}` : ""}${parts.hash}`;
+  return absolute ? `https://lurk.jp${next}` : next;
+}
+
+export function rewriteHtml(html, options) {
+  return html.replace(
+    /\b(href|action)=("([^"]*)"|'([^']*)'|([^\s>]+))/gi,
+    (full, attr, _quoted, d, s, bare) => {
+      const value = d ?? s ?? bare ?? "";
+      const rewritten = rewriteHref(value, options);
+      if (rewritten === value) return full;
+      const quote = d != null ? '"' : s != null ? "'" : "";
+      return `${attr}=${quote}${rewritten}${quote}`;
+    },
+  );
+}
+
+export function rewriteResponseHtml(html, request, servedLang) {
+  const url = new URL(request.url);
+  const explicit = queryLang(request);
+  const stripPrefix = !pathLang(url.pathname);
+  if (!stripPrefix && !explicit) return html;
+  return rewriteHtml(html, { stripPrefix, explicitLang: explicit });
+}

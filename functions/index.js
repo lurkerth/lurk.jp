@@ -1,20 +1,101 @@
 import { applyScene, resolveScene } from "./_scene.js";
 import { homepageKind, terminalResponse } from "./_curl.js";
+import {
+  addVary,
+  localizePath,
+  queryLang,
+  resolveLang,
+  rewriteHref,
+  rewriteResponseHtml,
+} from "./_lang.js";
 
-function cacheHeaders(response) {
+function isHomepagePath(pathname) {
+  const bare = pathname.replace(/^\/(ja|es)(?=\/|$)/, "") || "/";
+  return bare === "/" || bare === "/index.html";
+}
+
+function cacheHeaders(response, homepage) {
   const headers = new Headers(response.headers);
-  headers.set("Cache-Control", "private, no-store");
-  headers.set("Vary", "Accept-Encoding, User-Agent");
+  if (homepage) {
+    headers.set("Cache-Control", "private, no-store");
+    addVary(headers, "Accept-Encoding");
+    addVary(headers, "User-Agent");
+  }
+  addVary(headers, "Accept-Language");
   return headers;
 }
 
-async function handle(context) {
-  const response = await context.next();
+async function fetchAsset(context, pathname) {
+  const target = new URL(context.request.url);
+  target.pathname = pathname;
+  let request = new Request(target, {
+    method: context.request.method,
+    headers: context.request.headers,
+  });
+
+  const load = async (req) => {
+    if (context.env && context.env.ASSETS && typeof context.env.ASSETS.fetch === "function") {
+      return context.env.ASSETS.fetch(req);
+    }
+    return context.next(req);
+  };
+
+  let response = await load(request);
+  for (let hop = 0; hop < 3; hop += 1) {
+    if (response.status < 300 || response.status >= 400) break;
+    const location = response.headers.get("Location");
+    if (!location) break;
+    const nextUrl = new URL(location, target);
+    request = new Request(nextUrl, {
+      method: context.request.method,
+      headers: context.request.headers,
+    });
+    response = await load(request);
+  }
+  return response;
+}
+
+async function fetchLocalized(context, lang) {
+  const url = new URL(context.request.url);
+  const targetPath = localizePath(url.pathname, lang);
+  if (targetPath === url.pathname) return context.next();
+  return fetchAsset(context, targetPath);
+}
+
+async function localizedNotFound(context, lang, response) {
+  if (response.status !== 404) return response;
+  const candidates = lang === "en" ? ["/404.html", "/404"] : [`/${lang}/404`, `/${lang}/404.html`];
+  let notFound = null;
+  for (const path of candidates) {
+    const candidate = await fetchAsset(context, path);
+    if (candidate && candidate.status < 400) {
+      notFound = candidate;
+      break;
+    }
+  }
+  if (!notFound) return response;
+  const headers = new Headers(notFound.headers);
+  headers.delete("Location");
+  return new Response(notFound.body, {
+    status: 404,
+    headers,
+  });
+}
+
+async function rewriteLinks(response, request) {
+  const type = response.headers.get("content-type") || "";
+  if (!type.includes("text/html")) return response;
+  const html = await response.text();
+  const rewritten = rewriteResponseHtml(html, request, resolveLang(request));
+  return new Response(rewritten, { status: response.status, headers: response.headers });
+}
+
+async function applyHomepageScene(context, response) {
   const type = response.headers.get("content-type") || "";
   if (!type.includes("text/html")) return response;
 
   const { season, time } = resolveScene(context.request);
-  const headers = cacheHeaders(response);
+  const headers = cacheHeaders(response, true);
 
   if (typeof HTMLRewriter === "function") {
     const rewritten = new HTMLRewriter()
@@ -34,6 +115,15 @@ async function handle(context) {
           if (el.getAttribute("data-only-time") !== time) el.remove();
         },
       })
+      .on("a[href]", {
+        element(el) {
+          const href = el.getAttribute("href");
+          if (!href) return;
+          const explicit = queryLang(context.request);
+          const stripPrefix = !/^\/(ja|es)(\/|$)/.test(new URL(context.request.url).pathname);
+          el.setAttribute("href", rewriteHref(href, { stripPrefix, explicitLang: explicit }));
+        },
+      })
       .transform(new Response(response.body, { status: response.status, headers }));
 
     if (context.request.method === "HEAD") {
@@ -42,17 +132,45 @@ async function handle(context) {
     return rewritten;
   }
 
-  const html = applyScene(await response.text(), season, time);
+  let html = applyScene(await response.text(), season, time);
+  html = rewriteResponseHtml(html, context.request);
   if (context.request.method === "HEAD") {
     return new Response(null, { status: response.status, headers });
   }
   return new Response(html, { status: response.status, headers });
 }
 
+async function handleHtml(context, response) {
+  const url = new URL(context.request.url);
+  const homepage = isHomepagePath(url.pathname);
+  if (homepage) return applyHomepageScene(context, response);
+
+  const headers = cacheHeaders(response, false);
+  const rewritten = await rewriteLinks(
+    new Response(response.body, { status: response.status, headers }),
+    context.request,
+  );
+  if (context.request.method === "HEAD") {
+    return new Response(null, { status: rewritten.status, headers: rewritten.headers });
+  }
+  return rewritten;
+}
+
 export async function onRequest(context) {
   const method = context.request.method;
   if (method !== "GET" && method !== "HEAD") return context.next();
-  const kind = homepageKind(context.request);
-  if (kind !== "html") return terminalResponse(kind);
-  return handle(context);
+
+  const url = new URL(context.request.url);
+  if (isHomepagePath(url.pathname)) {
+    const kind = homepageKind(context.request);
+    if (kind !== "html") return terminalResponse(kind);
+  }
+
+  const lang = resolveLang(context.request);
+  let response = await fetchLocalized(context, lang);
+  response = await localizedNotFound(context, lang, response);
+
+  const type = response.headers.get("content-type") || "";
+  if (!type.includes("text/html")) return response;
+  return handleHtml(context, response);
 }
