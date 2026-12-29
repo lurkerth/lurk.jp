@@ -67,6 +67,20 @@ describe("Pages middleware", () => {
     assert.equal(locationOf(asset).href, "https://lurk.jp/favicon.ico");
   });
 
+  it("keeps pages.dev redirects on https://lurk.jp when the path starts with //", async () => {
+    for (const path of [
+      "//evil.example/phish",
+      "/\\evil.example/phish",
+      "///evil.example/phish",
+    ]) {
+      const response = await dispatch(`https://lurk-jp.pages.dev${path}?x=1`);
+      assert.equal(response.status, 301, path);
+      const target = locationOf(response);
+      assert.equal(target.origin, "https://lurk.jp", path);
+      assert.equal(target.searchParams.get("x"), "1", path);
+    }
+  });
+
   it("leaves lurk.jp and www.lurk.jp on the existing handlers", async () => {
     const apex = await dispatch("https://lurk.jp/", {
       "Accept-Language": "en",
