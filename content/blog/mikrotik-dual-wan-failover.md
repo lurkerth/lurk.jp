@@ -33,7 +33,7 @@ Lower `distance` wins. WAN1 uses `distance=1` as the primary path and WAN2 uses 
 
 If WAN1 loses upstream, the ping to `8.8.8.8` fails, RouterOS marks that default route inactive, and traffic moves to WAN2. When WAN1 returns, the route returns with it.
 
-### Watch out for check-gateway on the ISP gateway
+### 2.1 Watch out for check-gateway on the ISP gateway
 
 Two default routes with different distances and `check-gateway=ping` keep working until the ISP gateway still answers while the path behind it is down. A PPPoE session can stay up with no connectivity, and the router keeps forwarding on that route.
 

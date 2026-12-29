@@ -89,7 +89,7 @@ set routing-instances mgmt routing-options static route 0.0.0.0/0 next-hop 10.0.
 
 `ge-0/0/0` 上の VLAN ID は、スイッチ側の VLAN とは独立です。10、20、99 を再利用すると、上流のファイアウォールやルーターで対応が分かりやすくなります。SRX でも同じ IRB と routing-instance の文が使えます。転送するには、それらのインターフェイスを security zone に入れる必要があります。
 
-### inet.0 と inactive な IRB に注意
+### 4.1 inet.0 と inactive な IRB に注意
 
 `irb.20` を作って `set routing-instances dmz interface irb.20` を忘れると、その IRB は `inet.0` に残ります。デフォルトテーブルに残っているインターフェイスの connected ルートは互いに到達できるので、`dmz` は `inet.0` に残ったほかの宛先へ黙ってルーティングします。
 
