@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { applyScene } from "../functions/_scene.js";
+import {
+  BUDGET,
+  pageWeight,
+  referencedAssets,
+  walkHtml,
+} from "./page-weight.js";
+
+const ROOT = new URL("..", import.meta.url).pathname;
+const PUBLIC = join(ROOT, "public");
+
+describe("page weight budget", () => {
+  it("keeps every HTML page under 100 KiB and rejects duplicate assets", () => {
+    assert.equal(existsSync(join(PUBLIC, "favicon.ico")), true);
+    const report = [];
+    for (const htmlPath of walkHtml(PUBLIC)) {
+      const raw = readFileSync(htmlPath, "utf8");
+      const pages =
+        htmlPath === join(PUBLIC, "index.html")
+          ? ["winter", "spring", "summer", "autumn"].flatMap((season) =>
+              ["day", "night"].map((time) => ({
+                label: `home ${season}/${time}`,
+                html: applyScene(raw, season, time),
+              })),
+            )
+          : [{ label: htmlPath.slice(PUBLIC.length), html: raw }];
+
+      for (const page of pages) {
+        const refs = referencedAssets(page.html);
+        assert.equal(
+          refs.some((ref) => ref.includes("favicon.ico")),
+          false,
+          `${page.label} links favicon.ico`,
+        );
+        if (!page.label.startsWith("home ")) {
+          assert.equal(
+            refs.some((ref) => ref.includes("homestead")),
+            false,
+            `${page.label} loads house CSS`,
+          );
+        }
+        const weight = pageWeight(PUBLIC, htmlPath, page.html);
+        assert.deepEqual(
+          weight.duplicates,
+          [],
+          `${page.label} references an asset twice: ${weight.duplicates.join(", ")}`,
+        );
+        assert.ok(
+          weight.bytes < BUDGET,
+          `${page.label} is ${weight.bytes} bytes, over ${BUDGET}`,
+        );
+        report.push(`${page.label}: ${weight.bytes} bytes`);
+      }
+    }
+    console.log(report.join("\n"));
+  });
+});

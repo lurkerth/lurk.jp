@@ -1000,21 +1000,37 @@ async function cmdWeight(flags) {
   const indexHtml = readFileSync(join(state.publicDir, "index.html"), "utf8");
   const cssDir = join(state.publicDir, "css");
   const cssFiles = readdirSync(cssDir).filter((name) => name.endsWith(".css"));
-  const extras =
-    statSync(join(cssDir, cssFiles[0])).size +
-    statSync(join(state.publicDir, "favicon.ico")).size +
-    statSync(join(state.publicDir, "favicon.svg")).size +
-    statSync(join(state.publicDir, "apple-touch-icon.png")).size;
   const seasons = ["winter", "spring", "summer", "autumn"];
   const times = ["day", "night"];
   const report = [];
-  let ok = cssFiles.length === 1;
+  let ok = cssFiles.length === 2;
   for (const season of seasons) {
     for (const time of times) {
       const filtered = scene.applyScene(indexHtml, season, time);
-      const total = Buffer.byteLength(filtered) + extras;
-      report.push({ season, time, bytes: total, underBudget: total < BUDGET_BYTES });
-      if (total >= BUDGET_BYTES) ok = false;
+      const refs = [...filtered.matchAll(/<link\b[^>]*>/gi)]
+        .map((match) => match[0])
+        .filter((tag) => /\brel\s*=\s*(?:"[^"]*(?:stylesheet|icon)[^"]*"|'[^']*(?:stylesheet|icon)[^']*'|[^\s>]*(?:stylesheet|icon)[^\s>]*)/i.test(tag))
+        .map((tag) => {
+          const href = tag.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+          return href ? (href[1] || href[2] || href[3] || "").split("?")[0] : "";
+        })
+        .filter(Boolean);
+      const unique = [...new Set(refs)];
+      let total = Buffer.byteLength(filtered);
+      for (const ref of unique) {
+        total += statSync(join(state.publicDir, ref.replace(/^\//, ""))).size;
+      }
+      const duplicates = refs.filter((ref, index) => refs.indexOf(ref) !== index);
+      report.push({
+        season,
+        time,
+        bytes: total,
+        underBudget: total < BUDGET_BYTES,
+        refs: unique,
+        duplicates,
+      });
+      if (total >= BUDGET_BYTES || duplicates.length) ok = false;
+      if (unique.some((ref) => ref.includes("favicon.ico"))) ok = false;
     }
   }
   const payload = {
@@ -1022,7 +1038,6 @@ async function cmdWeight(flags) {
     runId,
     budgetBytes: BUDGET_BYTES,
     cssFiles,
-    extras,
     scenes: report,
   };
   payload.evidence = saveEvidence(runId, "weight.json", payload);

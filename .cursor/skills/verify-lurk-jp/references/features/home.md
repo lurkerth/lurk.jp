@@ -30,7 +30,7 @@ Preconditions:
 - **Night override.** The winter night body keeps the moon and drops the sun.
 - **Open Graph card.** Run `node .cursor/skills/verify-lurk-jp/verify-lurk-jp.mjs inspect --path /hotlink-ok/og.png --pretty`. Status is 200 and the content type is `image/png`.
 - **Rendered card.** `check --feature all` writes `og-desktop.png` and `og-mobile.png` in the same Playwright pass.
-- **Weight.** Run `node .cursor/skills/verify-lurk-jp/verify-lurk-jp.mjs weight --pretty`. Every season and time total stays under 102400 bytes.
+- **Weight.** Run `node .cursor/skills/verify-lurk-jp/verify-lurk-jp.mjs weight --pretty`. Every season and time total stays under 102400 bytes. Count HTML plus the stylesheets and icons the page actually links. Do not count `/favicon.ico` unless a link tag references it.
 - **Proof.** Keep `check-home.json` and `weight.json` under the run evidence directory.
 
 ## Gotchas
@@ -39,4 +39,4 @@ Preconditions:
 - A plain file server of `public/` skips `functions/index.js`. Drive the helper server so `/` and `/index.html` go through `onRequest`, including streamed bodies.
 - Node fetch is not a terminal client. Homepage checks stay HTML. `curl` with a terminal User-Agent receives the ANSI card.
 - The unfiltered `public/index.html` still contains every season layer. Weight checks must apply `applyScene` first.
-- CSS filenames include a fingerprint hash. Discover the file under the isolated `css/` directory.
+- CSS filenames include a fingerprint hash. Discover files under the isolated `css/` directory. The homepage loads `style` and `homestead`; other pages load only `style`.
