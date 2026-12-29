@@ -2,22 +2,20 @@
 {{- $isArticle := and (eq .Type "blog") (eq .Kind "page") -}}
 {{- $pageTitle := .Title -}}
 {{- if $is404 -}}
-  {{- if eq .Site.Language.Lang "es" -}}
-    {{- $pageTitle = "404" -}}
-  {{- else -}}
-    {{- $pageTitle = .Title | lower -}}
-  {{- end -}}
+  {{- $pageTitle = .Title | lower -}}
 {{- else if or (eq .Kind "taxonomy") (eq .Kind "term") -}}
   {{- $pageTitle = .Title | lower -}}
 {{- end -}}
-{{- $enURL := .Permalink -}}
-{{- $jaURL := .Permalink -}}
-{{- $esURL := .Permalink -}}
+{{- $enPage := . -}}
+{{- $jaPage := . -}}
 {{- range .AllTranslations -}}
-  {{- if eq .Language.Lang "en" -}}{{- $enURL = .Permalink -}}{{- end -}}
-  {{- if eq .Language.Lang "ja" -}}{{- $jaURL = .Permalink -}}{{- end -}}
-  {{- if eq .Language.Lang "es" -}}{{- $esURL = .Permalink -}}{{- end -}}
+  {{- if eq .Language.Lang "en" -}}{{- $enPage = . -}}{{- end -}}
+  {{- if eq .Language.Lang "ja" -}}{{- $jaPage = . -}}{{- end -}}
 {{- end -}}
+{{- $enURL := $enPage.Permalink -}}
+{{- $jaURL := partial "public-ja-url.html" $jaPage -}}
+{{- $canonical := .Permalink -}}
+{{- if eq .Site.Language.Lang "ja" -}}{{- $canonical = $jaURL -}}{{- end -}}
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" content="#282a36" />
@@ -41,10 +39,9 @@
 {{ end -}}
 <title>{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ $pageTitle }} — {{ .Site.Title }}{{ end }}</title>
 {{ if not $is404 -}}
-<link rel="canonical" href="{{ .Permalink }}" />
+<link rel="canonical" href="{{ $canonical }}" />
 <link rel="alternate" hreflang="en" href="{{ $enURL }}" />
 <link rel="alternate" hreflang="ja" href="{{ $jaURL }}" />
-<link rel="alternate" hreflang="es" href="{{ $esURL }}" />
 <link rel="alternate" hreflang="x-default" href="{{ $enURL }}" />
 {{ end -}}
 {{ $css := resources.Get "css/style.css" | minify | fingerprint }}
@@ -56,5 +53,5 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
 {{ $feed := "/blog/index.xml" }}
-{{ if ne .Site.Language.Lang "en" }}{{ $feed = printf "/%s/blog/index.xml" .Site.Language.Lang }}{{ end }}
+{{ if eq .Site.Language.Lang "ja" }}{{ $feed = "/blog/index.xml?lang=ja" }}{{ end }}
 <link rel="alternate" type="application/rss+xml" title="{{ .Site.Title }}" href="{{ $feed }}" />

@@ -1056,7 +1056,6 @@ async function cmdWeight(flags) {
   const homes = [
     { lang: "en", file: "index.html" },
     { lang: "ja", file: join("ja", "index.html") },
-    { lang: "es", file: join("es", "index.html") },
   ];
   const report = [];
   let ok = cssFiles.length === 2;
@@ -1295,12 +1294,6 @@ const SCREENSHOT_PAGES = [
   { id: "about-ja", path: "/about/?lang=ja" },
   { id: "colophon-ja", path: "/colophon/?lang=ja" },
   { id: "blog-post-ja", path: "/blog/junos-vlan-irb-routing-instances/?lang=ja" },
-  { id: "home-es", path: "/?lang=es" },
-  { id: "blog-es", path: "/blog/?lang=es" },
-  { id: "tools-es", path: "/tools/?lang=es" },
-  { id: "about-es", path: "/about/?lang=es" },
-  { id: "colophon-es", path: "/colophon/?lang=es" },
-  { id: "blog-post-es", path: "/blog/junos-vlan-irb-routing-instances/?lang=es" },
   { id: "og", path: "/hotlink-ok/og.png" },
 ];
 
@@ -1365,7 +1358,7 @@ async function captureScreenshots(state, runId) {
         if (target.id !== "og" && consoleErrors.length) {
           assert(false, `${target.path} console/CSP errors: ${consoleErrors.join(" | ")}`, failures);
         }
-        if (target.id === "blog-post" || target.id === "blog-post-ja" || target.id === "blog-post-es") {
+        if (target.id === "blog-post" || target.id === "blog-post-ja") {
           const heading = page.locator("h2").first();
           if (await heading.count()) {
             await heading.scrollIntoViewIfNeeded();
@@ -1399,15 +1392,11 @@ async function captureScreenshots(state, runId) {
             failures,
           );
         }
-        if (target.id === "home-es" || target.id === "blog-post-es") {
-          const lang = await page.locator("html").getAttribute("lang");
-          assert(lang === "es", `${target.path} should render lang=es, got ${lang}`, failures);
-        }
         if (target.id === "home") {
           const house = page.locator("section.homestead-section");
           assert((await house.count()) === 1, "homepage house missing", failures);
         }
-        if (target.id === "home-ja" || target.id === "home-es") {
+        if (target.id === "home-ja") {
           const house = page.locator("section.homestead-section");
           assert((await house.count()) === 1, `${target.path} house missing`, failures);
         }
@@ -1429,10 +1418,8 @@ async function captureScreenshots(state, runId) {
             target.id === "tools" ||
             target.id === "home" ||
             target.id === "home-ja" ||
-            target.id === "home-es" ||
             target.id === "blog-post" ||
-            target.id === "blog-post-ja" ||
-            target.id === "blog-post-es",
+            target.id === "blog-post-ja",
         });
         shots.push({
           id: target.id,

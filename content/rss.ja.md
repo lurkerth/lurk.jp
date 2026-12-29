@@ -6,4 +6,4 @@ description: "lurkのブログのrssフィード"
 
 これは RSS フィードです。URL をフィードリーダーに貼ってください。
 
-[https://lurk.jp/ja/blog/index.xml](/ja/blog/index.xml)
+[https://lurk.jp/blog/index.xml?lang=ja](/blog/index.xml?lang=ja)

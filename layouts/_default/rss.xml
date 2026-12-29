@@ -1,24 +1,42 @@
+{{- $enHome := .Site.Home -}}
+{{- range .Site.Home.AllTranslations -}}
+  {{- if eq .Language.Lang "en" -}}{{- $enHome = . -}}{{- end -}}
+{{- end -}}
+{{- $channelLink := .Permalink -}}
+{{- $self := printf "%sindex.xml" .Permalink -}}
+{{- $imageURL := .Site.BaseURL -}}
+{{- $imageLink := .Site.BaseURL -}}
+{{- if eq .Site.Language.Lang "ja" -}}
+  {{- $channelLink = printf "%s?lang=ja" $enHome.Permalink -}}
+  {{- $self = "https://lurk.jp/blog/index.xml?lang=ja" -}}
+  {{- $imageURL = $enHome.Permalink -}}
+  {{- $imageLink = $enHome.Permalink -}}
+{{- end -}}
 {{- printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>\n<?xml-stylesheet type=\"text/css\" href=\"/rss.css\"?>" | safeHTML }}
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>{{ .Site.Title }}</title>
-    <link>{{ .Permalink }}</link>
+    <link>{{ $channelLink }}</link>
     <description>{{ with .Site.Home.Description }}{{ . }}{{ else }}{{ .Site.Title }}{{ end }}</description>
-    <atom:link href="{{ .Permalink }}index.xml" rel="self" type="application/rss+xml" />
+    <atom:link href="{{ $self }}" rel="self" type="application/rss+xml" />
     {{- with .Pages.ByDate.Reverse }}
     <lastBuildDate>{{ (index . 0).Date.Format "Mon, 02 Jan 2006 15:04:05 -0700" }}</lastBuildDate>
     {{- end }}
     <image>
-      <url>{{ .Site.BaseURL }}apple-touch-icon.png</url>
+      <url>{{ $imageURL }}apple-touch-icon.png</url>
       <title>{{ .Site.Title }}</title>
-      <link>{{ .Site.BaseURL }}</link>
+      <link>{{ $imageLink }}</link>
     </image>
     {{ range .Pages }}
+    {{- $item := .Permalink -}}
+    {{- if eq $.Site.Language.Lang "ja" -}}
+      {{- $item = partial "public-ja-url.html" . -}}
+    {{- end }}
     <item>
       <title>{{ .Title }}</title>
-      <link>{{ .Permalink }}</link>
+      <link>{{ $item }}</link>
       <pubDate>{{ .Date.Format "Mon, 02 Jan 2006 15:04:05 -0700" }}</pubDate>
-      <guid>{{ .Permalink }}</guid>
+      <guid>{{ $item }}</guid>
       <description>{{ .Content | html }}</description>
     </item>
     {{ end }}

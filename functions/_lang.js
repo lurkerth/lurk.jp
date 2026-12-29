@@ -1,8 +1,8 @@
 // Cookie-free language resolution: ?lang= overrides path prefix, then Accept-Language.
 
-export const LANGS = ["en", "ja", "es"];
+export const LANGS = ["en", "ja"];
 const LANG_SET = new Set(LANGS);
-const PREFIXED = ["ja", "es"];
+const PREFIXED = ["ja"];
 
 export function queryLang(request) {
   try {
@@ -92,6 +92,49 @@ export function resolveLang(request) {
   );
 }
 
+function stripPrefixPath(pathname, prefix) {
+  if (pathname === `/${prefix}` || pathname === `/${prefix}/`) return "/";
+  if (!pathname.startsWith(`/${prefix}/`)) return null;
+  return pathname.slice(prefix.length + 1) || "/";
+}
+
+export function retiredEsRedirect(request) {
+  const method = request.method;
+  if (method !== "GET" && method !== "HEAD") return null;
+  const url = new URL(request.url);
+  const stripped = stripPrefixPath(url.pathname, "es");
+  if (stripped == null) return null;
+  url.pathname = stripped;
+  url.searchParams.delete("lang");
+  return Response.redirect(url.toString(), 301);
+}
+
+export function rewritePublicJaUrls(text) {
+  return String(text).replace(
+    /(https:\/\/lurk\.jp)?\/ja(\/[^"'<\s]*)?/g,
+    (full, host, rest) => {
+      const path = rest || "/";
+      const prefix = host || "";
+      if (/\.(css|xml|png|jpe?g|gif|webp|svg|ico|txt|json|js|map|woff2?)(\?|$)/i.test(path)) {
+        return `${prefix}${path}`;
+      }
+      if (path.includes("?")) return `${prefix}${path}&lang=ja`;
+      return `${prefix}${path}?lang=ja`;
+    },
+  );
+}
+
+export function publicJaRedirect(request) {
+  const method = request.method;
+  if (method !== "GET" && method !== "HEAD") return null;
+  const url = new URL(request.url);
+  const stripped = stripPrefixPath(url.pathname, "ja");
+  if (stripped == null) return null;
+  url.pathname = stripped;
+  url.searchParams.set("lang", "ja");
+  return Response.redirect(url.toString(), 301);
+}
+
 export function addVary(headers, token) {
   const current = headers.get("Vary") || "";
   const tokens = current
@@ -148,6 +191,11 @@ export function rewriteHref(href, { stripPrefix, explicitLang }) {
   const parts = splitHref(working);
   let pathname = parts.path || "/";
   if (isAssetPath(pathname)) {
+    if (pathLang(pathname) === "ja" && pathname.endsWith(".xml")) {
+      const bare = stripLangPrefix(pathname);
+      const next = `${bare}?lang=ja${parts.hash}`;
+      return absolute ? `https://lurk.jp${next}` : next;
+    }
     return href;
   }
   if (stripPrefix) pathname = stripLangPrefix(pathname);

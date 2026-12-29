@@ -4,14 +4,17 @@ import {
   addVary,
   isAssetPath,
   localizePath,
+  publicJaRedirect,
   queryLang,
   resolveLang,
+  retiredEsRedirect,
   rewriteHref,
+  rewritePublicJaUrls,
   rewriteResponseHtml,
 } from "./_lang.js";
 
 function isHomepagePath(pathname) {
-  const bare = pathname.replace(/^\/(ja|es)(?=\/|$)/, "") || "/";
+  const bare = pathname.replace(/^\/ja(?=\/|$)/, "") || "/";
   return bare === "/" || bare === "/index.html";
 }
 
@@ -47,6 +50,9 @@ async function fetchAsset(context, pathname) {
     const location = response.headers.get("Location");
     if (!location) break;
     const nextUrl = new URL(location, target);
+    if (pathname.startsWith("/ja") && !nextUrl.pathname.startsWith("/ja")) {
+      return new Response("not found", { status: 404 });
+    }
     request = new Request(nextUrl, {
       method: context.request.method,
       headers: context.request.headers,
@@ -121,7 +127,7 @@ async function applyHomepageScene(context, response) {
           const href = el.getAttribute("href");
           if (!href) return;
           const explicit = queryLang(context.request);
-          const stripPrefix = !/^\/(ja|es)(\/|$)/.test(new URL(context.request.url).pathname);
+          const stripPrefix = !/^\/ja(\/|$)/.test(new URL(context.request.url).pathname);
           el.setAttribute("href", rewriteHref(href, { stripPrefix, explicitLang: explicit }));
         },
       })
@@ -161,13 +167,33 @@ export async function onRequest(context) {
   const method = context.request.method;
   if (method !== "GET" && method !== "HEAD") return context.next();
 
+  const retired = retiredEsRedirect(context.request);
+  if (retired) return retired;
+
+  const hiddenJa = publicJaRedirect(context.request);
+  if (hiddenJa) return hiddenJa;
+
   const url = new URL(context.request.url);
   if (isHomepagePath(url.pathname)) {
     const kind = homepageKind(context.request);
     if (kind !== "html") return terminalResponse(kind);
   }
 
-  if (isAssetPath(url.pathname)) return context.next();
+  if (isAssetPath(url.pathname)) {
+    if (
+      queryLang(context.request) === "ja" &&
+      url.pathname.endsWith(".xml") &&
+      url.pathname !== "/sitemap.xml"
+    ) {
+      const feed = await fetchAsset(context, localizePath(url.pathname, "ja"));
+      const body = rewritePublicJaUrls(await feed.text());
+      return new Response(context.request.method === "HEAD" ? null : body, {
+        status: feed.status,
+        headers: feed.headers,
+      });
+    }
+    return context.next();
+  }
 
   const lang = resolveLang(context.request);
   let response = await fetchLocalized(context, lang);
