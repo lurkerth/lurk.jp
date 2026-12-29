@@ -20,5 +20,5 @@ Utilidades pequeñas que tengo a mano, más algunas herramientas de bitcoin y li
 
 <ul class="tools-list">
   <li><a href="https://sats.lurk.jp">sats</a> — conversor de BTC, sats, EUR y USD, y comisiones de mempool</li>
-  <li><a href="https://pay.lurk.jp">pay</a> — págame por lightning</li>
+  <li><a href="https://pay.lurk.jp">pay</a> — propinas por lightning</li>
 </ul>
