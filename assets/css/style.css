@@ -104,6 +104,19 @@ nav.menu { margin-top: 3rem; }
     align-items: center;
     min-height: 40px;
     padding-block: 0.35rem;
+    border-bottom: none;
+  }
+
+  .menu > a > span {
+    border-bottom: 1px dotted var(--primary);
+  }
+
+  .menu a.active {
+    border-bottom: none;
+  }
+
+  .menu a.active > span {
+    border-bottom: 1px solid var(--primary);
   }
 
   .tools-list a,
@@ -111,6 +124,12 @@ nav.menu { margin-top: 3rem; }
     display: inline-block;
     min-height: 40px;
     padding-block: 0.45rem;
+    border-bottom-color: transparent;
+  }
+
+  .tools-list a > span,
+  footer a > span {
+    border-bottom: 1px dotted var(--primary);
   }
 
   .post-list {

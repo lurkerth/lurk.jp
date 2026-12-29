@@ -7,8 +7,8 @@
 {{- end -}}
 <a class="skip-link" href="#content">{{ i18n "skip" }}</a>
 <nav class="menu" aria-label="primary">
-  <a href="/"{{ if .IsHome }} class="active" aria-current="page"{{ end }}>{{ i18n "navHome" }}</a>
-  <a href="/blog/"{{ if eq .Section "blog" }} class="active" aria-current="page"{{ end }}>{{ i18n "navBlog" }}</a>
-  <a href="/tools/"{{ if eq $rel "/tools/" }} class="active" aria-current="page"{{ end }}>{{ i18n "navTools" }}</a>
-  <a href="/about/"{{ if eq $rel "/about/" }} class="active" aria-current="page"{{ end }}>{{ i18n "navAbout" }}</a>
+  <a href="/"{{ if .IsHome }} class="active" aria-current="page"{{ end }}><span>{{ i18n "navHome" }}</span></a>
+  <a href="/blog/"{{ if eq .Section "blog" }} class="active" aria-current="page"{{ end }}><span>{{ i18n "navBlog" }}</span></a>
+  <a href="/tools/"{{ if eq $rel "/tools/" }} class="active" aria-current="page"{{ end }}><span>{{ i18n "navTools" }}</span></a>
+  <a href="/about/"{{ if eq $rel "/about/" }} class="active" aria-current="page"{{ end }}><span>{{ i18n "navAbout" }}</span></a>
 </nav>
