@@ -1,7 +1,14 @@
-<a class="skip-link" href="#content">skip to content</a>
+{{- $rel := .RelPermalink -}}
+{{- with .Site.LanguagePrefix -}}
+  {{- $rel = strings.TrimPrefix . $rel -}}
+  {{- if or (eq $rel "") (eq $rel "/") -}}
+    {{- $rel = "/" -}}
+  {{- end -}}
+{{- end -}}
+<a class="skip-link" href="#content">{{ i18n "skip" }}</a>
 <nav class="menu" aria-label="primary">
-  <a href="/"{{ if .IsHome }} class="active" aria-current="page"{{ end }}>home</a>
-  <a href="/blog/"{{ if eq .Section "blog" }} class="active" aria-current="page"{{ end }}>blog</a>
-  <a href="/tools/"{{ if eq .RelPermalink "/tools/" }} class="active" aria-current="page"{{ end }}>tools</a>
-  <a href="/about/"{{ if eq .RelPermalink "/about/" }} class="active" aria-current="page"{{ end }}>about</a>
+  <a href="/"{{ if .IsHome }} class="active" aria-current="page"{{ end }}>{{ i18n "navHome" }}</a>
+  <a href="/blog/"{{ if eq .Section "blog" }} class="active" aria-current="page"{{ end }}>{{ i18n "navBlog" }}</a>
+  <a href="/tools/"{{ if eq $rel "/tools/" }} class="active" aria-current="page"{{ end }}>{{ i18n "navTools" }}</a>
+  <a href="/about/"{{ if eq $rel "/about/" }} class="active" aria-current="page"{{ end }}>{{ i18n "navAbout" }}</a>
 </nav>

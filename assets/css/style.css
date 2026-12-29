@@ -25,6 +25,23 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
+:lang(ja) {
+  font-family: 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052,
+    'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Noto Sans JP',
+    Meiryo, sans-serif;
+  line-height: 1.8;
+  line-break: strict;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+
+:lang(ja) code,
+:lang(ja) pre,
+:lang(ja) a {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
 h1, h2, h3, h4, h5, h6 { text-wrap: balance; }
 p { text-wrap: pretty; }
 
