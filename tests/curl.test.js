@@ -165,7 +165,7 @@ describe("homepage terminal card", () => {
     });
     assert.equal(
       response.headers.get("vary"),
-      "Accept-Encoding, User-Agent",
+      "Accept-Encoding, User-Agent, Accept-Language",
     );
     assert.equal(response.headers.get("cache-control"), "private, no-store");
   });
