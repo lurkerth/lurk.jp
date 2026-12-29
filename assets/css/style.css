@@ -90,19 +90,30 @@ nav.menu { margin-top: 3rem; }
   flex-wrap: wrap;
 }
 
-.menu > a { margin-right: 1rem; }
+.menu > a {
+  margin-right: 1rem;
+  border-bottom-color: transparent;
+}
+
+.menu > a > span {
+  border-bottom: 1px dotted var(--primary);
+  padding-bottom: 2px;
+}
 
 .menu a.active {
-  border-bottom: 1px solid var(--primary);
+  border-bottom-color: transparent;
+}
+
+.menu a.active > span {
+  border-bottom-style: solid;
 }
 
 @media (max-width: 520px) {
   .menu { flex-wrap: nowrap; }
 
   .menu > a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 40px;
+    display: inline-block;
+    min-height: max(40px, calc(0.7rem + 1lh + 3px));
     padding-block: 0.35rem;
     border-bottom: none;
   }
