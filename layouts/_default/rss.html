@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ .Site.Language.Lang }}">
   <head>{{ partial "head.html" . }}</head>
   <body>
     {{ partial "nav.html" . }}
@@ -12,7 +12,7 @@
             <li>
               <a href="{{ .RelPermalink }}"><strong>{{ .Title }}</strong></a>
               <br>
-              <time class="meta" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "January 02, 2006" | lower }}</time>
+              <time class="meta" datetime="{{ .Date.Format "2006-01-02" }}">{{ partial "date.html" (dict "date" .Date "lang" $.Site.Language.Lang) }}</time>
             </li>
           {{ end }}
         </ul>

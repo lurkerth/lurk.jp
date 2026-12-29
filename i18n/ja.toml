@@ -1,0 +1,35 @@
+[skip]
+other = "本文へ"
+
+[navHome]
+other = "ホーム"
+
+[navBlog]
+other = "ブログ"
+
+[navTools]
+other = "ツール"
+
+[navAbout]
+other = "紹介"
+
+[homeP1]
+other = "ネットワークが好きです。設計し、設定し、触って試す。よく使う機材は MikroTik と Juniper です。"
+
+[homeP2]
+other = "インフラは安全に、安定して、できるだけ単純に保ちます。オープンソースとプライバシーを軸にしています。"
+
+[notFound]
+other = "ページが見つかりません。"
+
+[toc]
+other = "目次"
+
+[headingLink]
+other = "{{ . }} へのリンク"
+
+[posts]
+other = "件"
+
+[post]
+other = "件"

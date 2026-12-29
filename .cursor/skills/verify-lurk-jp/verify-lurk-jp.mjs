@@ -391,6 +391,48 @@ function isHomepage(urlPath) {
   return pathname === "/" || pathname === "/index.html";
 }
 
+function shouldInvokeFunction(urlPath) {
+  const pathname = urlPath.split("?")[0] || "/";
+  if (pathname.startsWith("/css/")) return false;
+  if (pathname.startsWith("/hotlink-ok/")) return false;
+  if (pathname.startsWith("/.well-known/")) return false;
+  if (
+    pathname === "/favicon.ico" ||
+    pathname === "/favicon.svg" ||
+    pathname === "/apple-touch-icon.png" ||
+    pathname === "/robots.txt" ||
+    pathname === "/rss.css"
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function assetResponse(publicDir, request) {
+  const url = new URL(request.url);
+  const candidates = candidateFiles(publicDir, url.pathname);
+  const found = candidates.find((file) => existsSync(file) && statSync(file).isFile());
+  if (found) {
+    const body = request.method === "HEAD" ? null : readFileSync(found);
+    return new Response(body, {
+      status: 200,
+      headers: { "Content-Type": contentTypeFor(found) },
+    });
+  }
+  const notFound = join(publicDir, "404.html");
+  if (existsSync(notFound)) {
+    const body = request.method === "HEAD" ? null : readFileSync(notFound);
+    return new Response(body, {
+      status: 404,
+      headers: { "Content-Type": "text/html; charset=utf-8" },
+    });
+  }
+  return new Response("not found", {
+    status: 404,
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
+}
+
 async function startWorker(runId, port, publicDir) {
   const paths = pathsFor(runId);
   const headersPath = join(publicDir, "_headers");
@@ -423,21 +465,31 @@ async function startWorker(runId, port, publicDir) {
         else res.end(body);
       };
 
-      if (isHomepage(url.pathname)) {
-        const indexPath = join(publicDir, "index.html");
-        if (!existsSync(indexPath)) {
-          send(500, null, "missing index.html", { "Content-Type": "text/plain; charset=utf-8" });
-          return;
-        }
-        const html = readFileSync(indexPath, "utf8");
+      if (shouldInvokeFunction(url.pathname)) {
         const request = requestFromNode(req, url, method);
+        const assets = {
+          fetch: async (input) => {
+            const assetRequest =
+              typeof input === "string"
+                ? new Request(input, { method, headers: request.headers })
+                : input;
+            return assetResponse(publicDir, assetRequest);
+          },
+        };
         const response = await homepage.onRequest({
           request,
-          next: async () =>
-            new Response(html, {
-              status: 200,
-              headers: { "Content-Type": "text/html; charset=utf-8" },
-            }),
+          env: { ASSETS: assets },
+          next: async (input) => {
+            if (!input) return assetResponse(publicDir, request);
+            const nextRequest =
+              typeof input === "string"
+                ? new Request(new URL(input, request.url), {
+                    method,
+                    headers: request.headers,
+                  })
+                : input;
+            return assetResponse(publicDir, nextRequest);
+          },
         });
         await writeWebResponse(req, res, response, headers);
         return;
@@ -997,40 +1049,48 @@ async function cmdHeaders(flags) {
 async function cmdWeight(flags) {
   const { runId, state } = await requireHealthy(flags);
   const scene = await loadSceneModule();
-  const indexHtml = readFileSync(join(state.publicDir, "index.html"), "utf8");
   const cssDir = join(state.publicDir, "css");
   const cssFiles = readdirSync(cssDir).filter((name) => name.endsWith(".css"));
   const seasons = ["winter", "spring", "summer", "autumn"];
   const times = ["day", "night"];
+  const homes = [
+    { lang: "en", file: "index.html" },
+    { lang: "ja", file: join("ja", "index.html") },
+    { lang: "es", file: join("es", "index.html") },
+  ];
   const report = [];
   let ok = cssFiles.length === 2;
-  for (const season of seasons) {
-    for (const time of times) {
-      const filtered = scene.applyScene(indexHtml, season, time);
-      const refs = [...filtered.matchAll(/<link\b[^>]*>/gi)]
-        .map((match) => match[0])
-        .filter((tag) => /\brel\s*=\s*(?:"[^"]*(?:stylesheet|icon)[^"]*"|'[^']*(?:stylesheet|icon)[^']*'|[^\s>]*(?:stylesheet|icon)[^\s>]*)/i.test(tag))
-        .map((tag) => {
-          const href = tag.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
-          return href ? (href[1] || href[2] || href[3] || "").split("?")[0] : "";
-        })
-        .filter(Boolean);
-      const unique = [...new Set(refs)];
-      let total = Buffer.byteLength(filtered);
-      for (const ref of unique) {
-        total += statSync(join(state.publicDir, ref.replace(/^\//, ""))).size;
+  for (const home of homes) {
+    const indexHtml = readFileSync(join(state.publicDir, home.file), "utf8");
+    for (const season of seasons) {
+      for (const time of times) {
+        const filtered = scene.applyScene(indexHtml, season, time);
+        const refs = [...filtered.matchAll(/<link\b[^>]*>/gi)]
+          .map((match) => match[0])
+          .filter((tag) => /\brel\s*=\s*(?:"[^"]*(?:stylesheet|icon)[^"]*"|'[^']*(?:stylesheet|icon)[^']*'|[^\s>]*(?:stylesheet|icon)[^\s>]*)/i.test(tag))
+          .map((tag) => {
+            const href = tag.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+            return href ? (href[1] || href[2] || href[3] || "").split("?")[0] : "";
+          })
+          .filter(Boolean);
+        const unique = [...new Set(refs)];
+        let total = Buffer.byteLength(filtered);
+        for (const ref of unique) {
+          total += statSync(join(state.publicDir, ref.replace(/^\//, ""))).size;
+        }
+        const duplicates = refs.filter((ref, index) => refs.indexOf(ref) !== index);
+        report.push({
+          lang: home.lang,
+          season,
+          time,
+          bytes: total,
+          underBudget: total < BUDGET_BYTES,
+          refs: unique,
+          duplicates,
+        });
+        if (total >= BUDGET_BYTES || duplicates.length) ok = false;
+        if (unique.some((ref) => ref.includes("favicon.ico"))) ok = false;
       }
-      const duplicates = refs.filter((ref, index) => refs.indexOf(ref) !== index);
-      report.push({
-        season,
-        time,
-        bytes: total,
-        underBudget: total < BUDGET_BYTES,
-        refs: unique,
-        duplicates,
-      });
-      if (total >= BUDGET_BYTES || duplicates.length) ok = false;
-      if (unique.some((ref) => ref.includes("favicon.ico"))) ok = false;
     }
   }
   const payload = {
@@ -1224,8 +1284,23 @@ const SCREENSHOT_VIEWPORTS = [
 ];
 const SCREENSHOT_PAGES = [
   { id: "home", path: "/" },
+  { id: "blog", path: "/blog/" },
   { id: "tools", path: "/tools/" },
+  { id: "about", path: "/about/" },
+  { id: "colophon", path: "/colophon/" },
   { id: "blog-post", path: "/blog/junos-vlan-irb-routing-instances/" },
+  { id: "home-ja", path: "/?lang=ja" },
+  { id: "blog-ja", path: "/blog/?lang=ja" },
+  { id: "tools-ja", path: "/tools/?lang=ja" },
+  { id: "about-ja", path: "/about/?lang=ja" },
+  { id: "colophon-ja", path: "/colophon/?lang=ja" },
+  { id: "blog-post-ja", path: "/blog/junos-vlan-irb-routing-instances/?lang=ja" },
+  { id: "home-es", path: "/?lang=es" },
+  { id: "blog-es", path: "/blog/?lang=es" },
+  { id: "tools-es", path: "/tools/?lang=es" },
+  { id: "about-es", path: "/about/?lang=es" },
+  { id: "colophon-es", path: "/colophon/?lang=es" },
+  { id: "blog-post-es", path: "/blog/junos-vlan-irb-routing-instances/?lang=es" },
   { id: "og", path: "/hotlink-ok/og.png" },
 ];
 
@@ -1276,20 +1351,30 @@ async function captureScreenshots(state, runId) {
         hasTouch: mobile,
       });
       const page = await context.newPage();
+      const consoleErrors = [];
+      page.on("pageerror", (error) => consoleErrors.push(String(error)));
+      page.on("console", (msg) => {
+        if (msg.type() === "error") consoleErrors.push(msg.text());
+      });
       for (const target of SCREENSHOT_PAGES) {
+        consoleErrors.length = 0;
         const url = new URL(target.path, state.baseUrl).toString();
         const response = await page.goto(url, { waitUntil: "load" });
         const status = response ? response.status() : 0;
         assert(status === 200, `${target.path} screenshot expected 200, got ${status}`, failures);
-        if (target.id === "blog-post") {
+        if (target.id !== "og" && consoleErrors.length) {
+          assert(false, `${target.path} console/CSP errors: ${consoleErrors.join(" | ")}`, failures);
+        }
+        if (target.id === "blog-post" || target.id === "blog-post-ja" || target.id === "blog-post-es") {
           const heading = page.locator("h2").first();
           if (await heading.count()) {
             await heading.scrollIntoViewIfNeeded();
             if (!mobile) await heading.hover();
+            if (!mobile) await page.waitForTimeout(200);
           }
           const anchors = page.locator("a.heading-anchor");
           assert((await anchors.count()) > 0, "blog post screenshot page is missing heading anchors", failures);
-          const opacity = await anchors.first().evaluate((node) => getComputedStyle(node).opacity);
+          const opacity = await heading.locator("a.heading-anchor").evaluate((node) => getComputedStyle(node).opacity);
           assert(
             Number(opacity) > 0,
             `${viewport.name} heading anchor stayed hidden (opacity ${opacity})`,
@@ -1303,6 +1388,28 @@ async function captureScreenshots(state, runId) {
             "tools screenshot page is missing the sats mempool copy",
             failures,
           );
+        }
+        if (target.id === "home-ja" || target.id === "blog-post-ja") {
+          const lang = await page.locator("html").getAttribute("lang");
+          assert(lang === "ja", `${target.path} should render lang=ja, got ${lang}`, failures);
+          const font = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+          assert(
+            /Hiragino|Yu Gothic|Noto Sans JP|Meiryo|WenQuanYi|Droid Sans Fallback/i.test(font),
+            `${target.path} Japanese font stack missing: ${font}`,
+            failures,
+          );
+        }
+        if (target.id === "home-es" || target.id === "blog-post-es") {
+          const lang = await page.locator("html").getAttribute("lang");
+          assert(lang === "es", `${target.path} should render lang=es, got ${lang}`, failures);
+        }
+        if (target.id === "home") {
+          const house = page.locator("section.homestead-section");
+          assert((await house.count()) === 1, "homepage house missing", failures);
+        }
+        if (target.id === "home-ja" || target.id === "home-es") {
+          const house = page.locator("section.homestead-section");
+          assert((await house.count()) === 1, `${target.path} house missing`, failures);
         }
         if (target.id !== "og") {
           const overflow = await page.evaluate(() => ({
@@ -1318,7 +1425,14 @@ async function captureScreenshots(state, runId) {
         const file = join(evidenceDir, `${target.id}-${viewport.name}.png`);
         await page.screenshot({
           path: file,
-          fullPage: target.id === "tools" || target.id === "home",
+          fullPage:
+            target.id === "tools" ||
+            target.id === "home" ||
+            target.id === "home-ja" ||
+            target.id === "home-es" ||
+            target.id === "blog-post" ||
+            target.id === "blog-post-ja" ||
+            target.id === "blog-post-es",
         });
         shots.push({
           id: target.id,

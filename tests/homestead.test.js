@@ -142,32 +142,38 @@ describe("HTML layer filtering", () => {
 
 describe("homepage size budget", () => {
   it("keeps every season/time homepage under 100 KiB uncompressed", () => {
-    const indexPath = join(PUBLIC, "index.html");
-    const html = readFileSync(indexPath, "utf8");
-    const refs = referencedAssets(html);
-    assert.equal(
-      refs.some((ref) => ref.includes("favicon.ico")),
-      false,
-      "homepage must not link favicon.ico",
-    );
-    assert.equal(
-      refs.filter((ref) => ref.includes("homestead")).length,
-      1,
-      "homepage must load the house stylesheet once",
-    );
-
+    const homes = [
+      ["en", join(PUBLIC, "index.html")],
+      ["ja", join(PUBLIC, "ja", "index.html")],
+      ["es", join(PUBLIC, "es", "index.html")],
+    ];
     const report = [];
-    for (const season of SEASONS) {
-      for (const time of TIMES) {
-        const filtered = applyScene(html, season, time);
-        const weight = pageWeight(PUBLIC, indexPath, filtered);
-        report.push(`${season}/${time}: ${weight.bytes} bytes`);
-        assert.deepEqual(weight.duplicates, []);
-        assert.ok(
-          weight.bytes < BUDGET,
-          `${season}/${time} is ${weight.bytes} bytes, over ${BUDGET}`,
-        );
-        assert.equal(filtered.includes(`data-only-season="${season === "winter" ? "spring" : "winter"}"`), false);
+    for (const [lang, indexPath] of homes) {
+      const html = readFileSync(indexPath, "utf8");
+      const refs = referencedAssets(html);
+      assert.equal(
+        refs.some((ref) => ref.includes("favicon.ico")),
+        false,
+        `${lang} homepage must not link favicon.ico`,
+      );
+      assert.equal(
+        refs.filter((ref) => ref.includes("homestead")).length,
+        1,
+        `${lang} homepage must load the house stylesheet once`,
+      );
+
+      for (const season of SEASONS) {
+        for (const time of TIMES) {
+          const filtered = applyScene(html, season, time);
+          const weight = pageWeight(PUBLIC, indexPath, filtered);
+          report.push(`${lang} ${season}/${time}: ${weight.bytes} bytes`);
+          assert.deepEqual(weight.duplicates, []);
+          assert.ok(
+            weight.bytes < BUDGET,
+            `${lang} ${season}/${time} is ${weight.bytes} bytes, over ${BUDGET}`,
+          );
+          assert.equal(filtered.includes(`data-only-season="${season === "winter" ? "spring" : "winter"}"`), false);
+        }
       }
     }
     console.log(report.join("\n"));

@@ -19,15 +19,19 @@ describe("page weight budget", () => {
     const report = [];
     for (const htmlPath of walkHtml(PUBLIC)) {
       const raw = readFileSync(htmlPath, "utf8");
-      const pages =
-        htmlPath === join(PUBLIC, "index.html")
-          ? ["winter", "spring", "summer", "autumn"].flatMap((season) =>
-              ["day", "night"].map((time) => ({
-                label: `home ${season}/${time}`,
-                html: applyScene(raw, season, time),
-              })),
-            )
-          : [{ label: htmlPath.slice(PUBLIC.length), html: raw }];
+      const homePages = new Set([
+        join(PUBLIC, "index.html"),
+        join(PUBLIC, "ja", "index.html"),
+        join(PUBLIC, "es", "index.html"),
+      ]);
+      const pages = homePages.has(htmlPath)
+        ? ["winter", "spring", "summer", "autumn"].flatMap((season) =>
+            ["day", "night"].map((time) => ({
+              label: `home ${htmlPath.slice(PUBLIC.length)} ${season}/${time}`,
+              html: applyScene(raw, season, time),
+            })),
+          )
+        : [{ label: htmlPath.slice(PUBLIC.length), html: raw }];
 
       for (const page of pages) {
         const refs = referencedAssets(page.html);
@@ -73,5 +77,16 @@ describe("page weight budget", () => {
     assert.match(longPost, /id="?TableOfContents"?/);
     assert.equal(shortPost.includes("toc-label"), false);
     assert.equal(shortPost.includes("TableOfContents"), false);
+
+    const jaLong = readFileSync(
+      join(PUBLIC, "ja", "blog", "junos-vlan-irb-routing-instances", "index.html"),
+      "utf8",
+    );
+    const esLong = readFileSync(
+      join(PUBLIC, "es", "blog", "junos-vlan-irb-routing-instances", "index.html"),
+      "utf8",
+    );
+    assert.match(jaLong, /class="?toc-label"?>目次</);
+    assert.match(esLong, /class="?toc-label"?>contenidos</);
   });
 });

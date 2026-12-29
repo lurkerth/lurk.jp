@@ -1,0 +1,35 @@
+[skip]
+other = "skip to content"
+
+[navHome]
+other = "home"
+
+[navBlog]
+other = "blog"
+
+[navTools]
+other = "tools"
+
+[navAbout]
+other = "about"
+
+[homeP1]
+other = "I'm passionate about networks — designing, configuring, and tinkering with them. MikroTik and Juniper are my favorite gear to work with."
+
+[homeP2]
+other = "I keep infrastructure secure, running smooth, and as simple as it can be. Open source and privacy drive everything I do."
+
+[notFound]
+other = "page not found."
+
+[toc]
+other = "contents"
+
+[headingLink]
+other = "Link to {{ . }}"
+
+[posts]
+other = "posts"
+
+[post]
+other = "post"

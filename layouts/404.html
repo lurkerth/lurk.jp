@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ .Site.Language.Lang }}">
   <head>{{ partial "head.html" . }}</head>
   <body>
     {{ partial "nav.html" . }}
     <main id="content">
       <h1>404</h1>
-      <p>page not found.</p>
+      <p>{{ i18n "notFound" }}</p>
     </main>
     {{ partial "footer.html" . }}
   </body>

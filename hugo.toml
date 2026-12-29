@@ -3,6 +3,9 @@ locale = "en-us"
 title = "lurk's internet corner"
 buildFuture = true
 disableHugoGeneratorInject = true
+defaultContentLanguage = "en"
+defaultContentLanguageInSubdir = false
+disableDefaultSiteRedirect = true
 
 [outputs]
   home = ["HTML"]
@@ -18,3 +21,25 @@ disableHugoGeneratorInject = true
 
 [taxonomies]
   tag = "tags"
+
+[languages]
+  [languages.en]
+    locale = "en-us"
+    title = "lurk's internet corner"
+    weight = 1
+    [languages.en.params]
+      author = "lurk"
+  [languages.ja]
+    locale = "ja-JP"
+    title = "lurkのインターネットコーナー"
+    weight = 2
+    disableKinds = ["sitemap"]
+    [languages.ja.params]
+      author = "lurk"
+  [languages.es]
+    locale = "es-ES"
+    title = "el rincón de internet de lurk"
+    weight = 3
+    disableKinds = ["sitemap"]
+    [languages.es.params]
+      author = "lurk"
