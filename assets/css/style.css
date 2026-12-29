@@ -109,6 +109,7 @@ nav.menu { margin-top: 3rem; }
 
   .menu > a > span {
     border-bottom: 1px dotted var(--primary);
+    padding-bottom: 2px;
   }
 
   .menu a.active {
@@ -117,6 +118,7 @@ nav.menu { margin-top: 3rem; }
 
   .menu a.active > span {
     border-bottom: 1px solid var(--primary);
+    padding-bottom: 2px;
   }
 
   .tools-list a,
@@ -130,6 +132,7 @@ nav.menu { margin-top: 3rem; }
   .tools-list a > span,
   footer a > span {
     border-bottom: 1px dotted var(--primary);
+    padding-bottom: 2px;
   }
 
   .post-list {
@@ -157,6 +160,7 @@ nav.menu { margin-top: 3rem; }
 
   .post-list a strong {
     border-bottom: 1px dotted var(--primary);
+    padding-bottom: 2px;
   }
 }
 
@@ -166,6 +170,7 @@ a {
   color: var(--primary);
   text-decoration: none;
   border-bottom: 1px dotted var(--primary);
+  padding-bottom: 2px;
 }
 
 a:hover, a:focus-visible {
@@ -346,6 +351,14 @@ img {
     background: none;
     border-bottom: none;
     text-decoration: underline;
+  }
+
+  a,
+  .menu > a > span,
+  .tools-list a > span,
+  footer a > span,
+  .post-list a strong {
+    padding-bottom: 0;
   }
 
   .meta {
