@@ -113,6 +113,33 @@ article header .meta {
   margin: -0.4rem 0 1.5rem;
 }
 
+.toc {
+  margin: 0 0 1.5rem;
+}
+
+.toc-label {
+  margin: 0 0 0.4rem;
+  color: var(--fg-muted);
+  font-family: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo,
+    Consolas, 'DejaVu Sans Mono', monospace;
+  font-size: 0.92rem;
+}
+
+.toc #TableOfContents ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.toc #TableOfContents ul ul {
+  margin: 0.25rem 0 0.15rem;
+  padding-left: 1rem;
+}
+
+.toc #TableOfContents li {
+  margin: 0 0 0.35rem;
+}
+
 .post-list li {
   margin-bottom: 0.85rem;
 }
@@ -236,7 +263,8 @@ img {
   nav,
   footer,
   .skip-link,
-  .heading-anchor {
+  .heading-anchor,
+  .toc {
     display: none !important;
   }
 

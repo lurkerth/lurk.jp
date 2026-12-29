@@ -58,4 +58,20 @@ describe("page weight budget", () => {
     }
     console.log(report.join("\n"));
   });
+
+  it("shows a contents list only on articles with four or more h2 sections", () => {
+    const longPost = readFileSync(
+      join(PUBLIC, "blog", "junos-vlan-irb-routing-instances", "index.html"),
+      "utf8",
+    );
+    const shortPost = readFileSync(
+      join(PUBLIC, "blog", "hello-world", "index.html"),
+      "utf8",
+    );
+    assert.match(longPost, /<div class="?toc"?>/);
+    assert.match(longPost, /class="?toc-label"?>contents</);
+    assert.match(longPost, /id="?TableOfContents"?/);
+    assert.equal(shortPost.includes("toc-label"), false);
+    assert.equal(shortPost.includes("TableOfContents"), false);
+  });
 });
