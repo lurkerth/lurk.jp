@@ -113,8 +113,31 @@ nav.menu { margin-top: 3rem; }
     padding-block: 0.45rem;
   }
 
+  .post-list {
+    list-style: none;
+  }
+
+  .post-list li {
+    position: relative;
+  }
+
+  .post-list li::before {
+    content: "•";
+    position: absolute;
+    left: -1.15rem;
+    top: 0.62rem;
+  }
+
   .post-list a {
+    display: inline-block;
+    max-width: 100%;
+    min-height: 40px;
     padding-block: 0.6rem;
+    border-bottom: none;
+  }
+
+  .post-list a strong {
+    border-bottom: 1px dotted var(--primary);
   }
 }
 
