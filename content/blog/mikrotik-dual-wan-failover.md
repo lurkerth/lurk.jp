@@ -5,21 +5,11 @@ description: "Automatic WAN failover between two ISPs using recursive routing on
 tags: ["mikrotik", "networking"]
 ---
 
-I run two fiber connections at home. Why? Because I got tired of losing connectivity when one ISP decides to take a nap. The fix was obvious — hook both up to a MikroTik and let them sort it out.
+I run two fiber connections at home so one ISP outage does not take the network down. Recursive routing on RouterOS pings a host on the internet through each WAN, then withdraws that default route when the probe stops answering.
 
-The technique is called recursive routing, and once you see it, you'll wonder why anyone does it any other way.
+## 1. Pin a probe address to each WAN
 
-## The problem with the obvious approach
-
-Most people set up two default routes with different distances and `check-gateway=ping`. It works... until your ISP's gateway keeps responding to pings while everything behind it is on fire. PPPoE session up, zero connectivity. The router sits there happily forwarding packets into the void.
-
-Not ideal.
-
-## Recursive routing
-
-The idea is dead simple — don't ping the gateway, ping something on the actual internet.
-
-Pin a public IP to each WAN so each one always takes a specific path:
+Give each WAN a public IP that always leaves through that link:
 
 ```
 /ip route
@@ -27,9 +17,11 @@ add dst-address=8.8.8.8/32 gateway=wan1-interface scope=10 target-scope=10
 add dst-address=8.8.4.4/32 gateway=wan2-interface scope=10 target-scope=10
 ```
 
-The `scope=10` and `target-scope=10` match the scope of connected routes, so these resolve directly through each WAN interface. The default routes below use `target-scope=11`, which lets them resolve recursively through the pinned routes above.
+`scope=10` and `target-scope=10` match the scope of connected routes, so these prefixes resolve directly through each WAN interface.
 
-Then use those IPs as gateways for your default routes:
+## 2. Point the default routes at the probes
+
+Use those addresses as the gateways of the default routes:
 
 ```
 /ip route
@@ -37,13 +29,17 @@ add dst-address=0.0.0.0/0 gateway=8.8.8.8 distance=1 check-gateway=ping scope=30
 add dst-address=0.0.0.0/0 gateway=8.8.4.4 distance=2 check-gateway=ping scope=30 target-scope=11
 ```
 
-`distance` is route priority — lower wins. WAN1 gets `distance=1` (primary), WAN2 gets `distance=2` (fallback). RouterOS resolves `8.8.8.8` recursively through the pinned route via WAN1, and `check-gateway=ping` pings that recursive target, not your ISP's gateway — that's the whole point.
+Lower `distance` wins. WAN1 uses `distance=1` as the primary path and WAN2 uses `distance=2` as the fallback. The default routes use `target-scope=11`, so they resolve recursively through the pinned routes above. `check-gateway=ping` then probes that recursive target, not the ISP gateway.
 
-If WAN1 loses upstream, the ping to `8.8.8.8` fails, the route gets pulled, and traffic shifts to WAN2 automatically. When WAN1 comes back, so does the route. No intervention needed, no drama.
+If WAN1 loses upstream, the ping to `8.8.8.8` fails, RouterOS marks that default route inactive, and traffic moves to WAN2. When WAN1 returns, the route returns with it.
 
-## Don't trust a single target
+### Watch out for check-gateway on the ISP gateway
 
-Google DNS going down is rare, but rare things happen. I throw in a second set using Quad9 for peace of mind:
+Two default routes with different distances and `check-gateway=ping` keep working until the ISP gateway still answers while the path behind it is down. A PPPoE session can stay up with no connectivity, and the router keeps forwarding on that route.
+
+## 3. Add a second probe per WAN
+
+A single probe host can fail on its own. Add a second pair that uses Quad9:
 
 ```
 /ip route
@@ -53,11 +49,11 @@ add dst-address=0.0.0.0/0 gateway=9.9.9.9 distance=1 check-gateway=ping scope=30
 add dst-address=0.0.0.0/0 gateway=149.112.112.112 distance=2 check-gateway=ping scope=30 target-scope=11
 ```
 
-Now both `8.8.8.8` and `9.9.9.9` need to be unreachable before WAN1 is considered dead. One flaky DNS server won't cause a false failover.
+WAN1 stays primary while either `8.8.8.8` or `9.9.9.9` still answers. Both probes have to fail before those `distance=1` routes go inactive.
 
-## Bonus: source-based routing
+## 4. Send a subnet out a specific WAN
 
-Sometimes you want specific traffic to always leave through a specific WAN. Routing tables and rules make this trivial:
+To keep one subnet on WAN2 regardless of failover, add a routing table and a source rule:
 
 ```
 /routing table
@@ -70,12 +66,31 @@ add dst-address=0.0.0.0/0 gateway=wan2-interface routing-table=wan2
 add src-address=192.168.30.0/24 action=lookup-only-in-table table=wan2
 ```
 
-Everything from that subnet goes out WAN2 no matter what. I use this to keep different types of traffic separated across links.
+Traffic from `192.168.30.0/24` then leaves through WAN2 only.
+
+## 5. Verify failover
+
+Print the default routes and confirm the WAN1 entries carry the `A` flag:
+
+```
+/ip route print where dst-address=0.0.0.0/0
+```
+
+Disable WAN1, then print the table again:
+
+```
+/interface disable wan1-interface
+/ip route print where dst-address=0.0.0.0/0
+```
+
+The WAN1 default routes should show the `I` flag, and a WAN2 default route should stay active. Blocking both WAN1 probe addresses has the same effect, because `check-gateway=ping` needs those hosts to answer. With the second probe in place, both WAN1 probes must fail before failover. Re-enable the interface when you are done:
+
+```
+/interface enable wan1-interface
+```
 
 ## Wrapping up
 
-This has been rock solid for me. Failover in seconds, automatic failback, and I genuinely forget it's there — which is exactly how networking should work.
-
-No scripts, no cron jobs, no netwatch hacks. Just routes.
+Failover and failback then run from the routing table alone. There are no scripts, cron jobs, or netwatch rules.
 
 If you want to send only selected destinations through a tunnel, I wrote that up in [policy-based routing over WireGuard](/blog/mikrotik-wireguard-pbr/).
