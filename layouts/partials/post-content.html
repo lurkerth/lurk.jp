@@ -1,0 +1,28 @@
+{{- $html := string . -}}
+{{- $matches := findRESubmatch `(?s)(<pre\b[^>]*>.*?</pre>)` $html 1 -}}
+{{- if $matches -}}
+  {{- $pre := index (index $matches 0) 1 -}}
+  {{- range $i, $part := split $html $pre -}}
+    {{- if $i -}}{{ $pre | safeHTML }}{{- end -}}
+    {{- partial "post-content.html" $part -}}
+  {{- end -}}
+{{- else -}}
+  {{- $out := $html -}}
+  {{- range $code := findRE `<code>.*?</code>` $html -}}
+    {{- $inner := replaceRE `</?code>` "" $code -}}
+    {{- $wrapped := "" -}}
+    {{- range $j, $tok := split $inner " " -}}
+      {{- if $j -}}{{ $wrapped = printf "%s " $wrapped }}{{- end -}}
+      {{- if $tok -}}
+        {{- $plain := htmlUnescape $tok -}}
+        {{- if gt (len $plain) 33 -}}
+          {{- $wrapped = printf "%s<span class=\"wrap\">%s</span>" $wrapped $tok -}}
+        {{- else -}}
+          {{- $wrapped = printf "%s<span>%s</span>" $wrapped $tok -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $out = replace $out $code (printf "<code>%s</code>" $wrapped) -}}
+  {{- end -}}
+  {{- $out | safeHTML -}}
+{{- end -}}

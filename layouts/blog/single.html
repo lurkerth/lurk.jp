@@ -30,7 +30,7 @@
           {{ .TableOfContents }}
         </div>
         {{ end }}
-        {{ .Content }}
+        {{ partial "post-content.html" .Content }}
         <div aria-hidden="true">⁂</div>
       </article>
     </main>

@@ -299,6 +299,15 @@ pre code {
   background: none;
 }
 
+article :not(pre) > code > span {
+  white-space: nowrap;
+}
+
+article :not(pre) > code > span.wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 img {
   max-width: 100%;
   height: auto;
