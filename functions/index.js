@@ -53,7 +53,7 @@ async function fetchAsset(context, pathname) {
     const nextUrl = new URL(location, target);
     if (
       (pathname.startsWith("/ja") && !nextUrl.pathname.startsWith("/ja")) ||
-      (pathname.startsWith("/_es") && !nextUrl.pathname.startsWith("/_es"))
+      (pathname.startsWith("/es-es") && !nextUrl.pathname.startsWith("/es-es"))
     ) {
       return new Response("not found", { status: 404 });
     }
@@ -199,9 +199,19 @@ export async function onRequest(context) {
       url.pathname.endsWith(".xml") &&
       url.pathname !== "/sitemap.xml"
     ) {
-      const feed = await fetchAsset(context, localizePath(url.pathname, feedLang));
+      let feed = await fetchAsset(context, localizePath(url.pathname, feedLang));
+      let spanish = feedLang === "es";
+      if (spanish && feed.status === 404) {
+        feed = await fetchAsset(context, url.pathname);
+        spanish = false;
+      }
       const raw = await feed.text();
-      const body = feedLang === "ja" ? rewritePublicJaUrls(raw) : rewritePublicEsUrls(raw);
+      const body =
+        feedLang === "ja"
+          ? rewritePublicJaUrls(raw)
+          : spanish
+            ? rewritePublicEsUrls(raw)
+            : raw;
       return new Response(context.request.method === "HEAD" ? null : body, {
         status: feed.status,
         headers: feed.headers,
@@ -212,6 +222,9 @@ export async function onRequest(context) {
 
   const lang = servedLang(context.request);
   let response = await fetchLocalized(context, lang);
+  if (lang === "es" && response.status === 404) {
+    response = await fetchLocalized(context, "en");
+  }
   response = await localizedNotFound(context, lang === "ja" ? "ja" : "en", response);
 
   const type = response.headers.get("content-type") || "";

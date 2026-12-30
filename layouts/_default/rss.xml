@@ -12,7 +12,7 @@
   {{- $imageURL = $enHome.Permalink -}}
   {{- $imageLink = $enHome.Permalink -}}
 {{- end -}}
-{{- if eq .Site.Language.Lang "es" -}}
+{{- if eq .Site.Language.Lang "es-es" -}}
   {{- $channelLink = printf "%s?lang=es" $enHome.Permalink -}}
   {{- $self = "https://lurk.jp/blog/index.xml?lang=es" -}}
   {{- $imageURL = $enHome.Permalink -}}
@@ -38,7 +38,7 @@
     {{- if eq $.Site.Language.Lang "ja" -}}
       {{- $item = partial "public-ja-url.html" . -}}
     {{- end }}
-    {{- if eq $.Site.Language.Lang "es" -}}
+    {{- if eq $.Site.Language.Lang "es-es" -}}
       {{- $item = partial "public-es-url.html" . -}}
     {{- end }}
     <item>

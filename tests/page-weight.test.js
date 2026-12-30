@@ -84,7 +84,7 @@ describe("page weight budget", () => {
     assert.match(jaLong, /class="?toc-label"?>目次</);
 
     const esLong = readFileSync(
-      join(PUBLIC, "_es", "blog", "junos-vlan-irb-routing-instances", "index.html"),
+      join(PUBLIC, "es-es", "blog", "junos-vlan-irb-routing-instances", "index.html"),
       "utf8",
     );
     assert.match(esLong, /class="?toc-label"?>índice</);

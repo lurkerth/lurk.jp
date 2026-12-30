@@ -51,11 +51,11 @@ add chain=prerouting in-interface-list=LAN dst-address-list=via-wg connection-ma
 add chain=prerouting in-interface-list=LAN connection-mark=wg-conn action=mark-routing new-routing-mark=wg-route passthrough=no
 ```
 
-Limitar la regla a `in-interface-list=LAN` importa: los paquetes de vuelta que llegan por `wg0` se quedan en `main` y alcanzan los hosts de la LAN, en vez de volver a entrar en el túnel.
+Es importante limitar la regla a `in-interface-list=LAN`: los paquetes de vuelta que llegan por `wg0` se quedan en `main` y alcanzan los hosts de la LAN, en vez de volver a entrar en el túnel.
 
 ### 3.1 Cuidado con FastTrack
 
-Si tienes la regla `fasttrack-connection` por defecto en `/ip firewall filter`, los paquetes que pasan por FastTrack se saltan mangle. El primer paquete sale por `wg0` y el resto vuelve en silencio a la WAN habitual.
+Si tienes la regla `fasttrack-connection` por defecto en `/ip firewall filter`, los paquetes que pasan por FastTrack se saltan mangle. El primer paquete sale por `wg0` y el resto vuelve a la WAN habitual sin que te enteres.
 
 Se arregla limitando FastTrack a las conexiones sin marca:
 
@@ -75,7 +75,7 @@ Aplica masquerade al tráfico que sale por `wg0`, para que el peer remoto vea la
 add chain=srcnat out-interface=wg0 action=masquerade
 ```
 
-Como WireGuard añade bytes a cada paquete, el handshake TLS a veces se queda parado si PMTUD falla en el camino. Hacer MSS clamping en los paquetes que salen del túnel lo evita:
+Como WireGuard añade bytes a cada paquete, el handshake TLS a veces se queda colgado si PMTUD falla en el camino. Hacer MSS clamping en los paquetes que salen del túnel lo evita:
 
 ```
 /ip firewall mangle
@@ -86,7 +86,7 @@ add chain=forward out-interface=wg0 protocol=tcp tcp-flags=syn action=change-mss
 
 Por defecto, si `wg0` cae y su ruta en `wg-route` queda inactiva, RouterOS vuelve a `main` y ese tráfico se escapa por la WAN habitual.
 
-Si prefieres descartarlo antes que dejarlo salir por otra interfaz, añade en la misma tabla una ruta blackhole con una distancia mayor:
+Si prefieres descartarlo a que salga por otra interfaz, añade en la misma tabla una ruta blackhole con una distancia mayor:
 
 ```
 /ip route

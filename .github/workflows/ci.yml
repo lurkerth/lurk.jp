@@ -18,5 +18,4 @@ jobs:
         with:
           node-version: "22"
       - run: hugo --minify
-      - run: mv public/es public/_es
       - run: node --test tests/*.test.js

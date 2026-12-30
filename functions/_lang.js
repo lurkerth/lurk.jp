@@ -1,11 +1,11 @@
 // Cookie-free language resolution: ?lang= overrides path prefix, then Accept-Language.
-// Spanish HTML is built at /es and moved to /_es before deploy. Public /es is not a language path.
+// Spanish HTML is built at /es-es. Public ?lang=es selects it. /es and /es-es are not public paths.
 
 export const LANGS = ["en", "ja", "es"];
 const LANG_SET = new Set(LANGS);
 const PREFIXED = ["ja"];
-const INTERNAL_PREFIXES = ["ja", "_es", "es"];
-const ES_ASSET_PREFIX = "_es";
+const INTERNAL_PREFIXES = ["ja", "es-es"];
+const ES_ASSET_PREFIX = "es-es";
 
 export function queryLang(request) {
   try {
@@ -63,8 +63,8 @@ export function isHiddenSpanishPath(pathname) {
   return (
     pathname === "/es" ||
     pathname.startsWith("/es/") ||
-    pathname === "/_es" ||
-    pathname.startsWith("/_es/")
+    pathname === "/es-es" ||
+    pathname.startsWith("/es-es/")
   );
 }
 
@@ -129,6 +129,7 @@ export function servedLang(request) {
   if (lang !== "es") return lang;
   const pathname = new URL(request.url).pathname;
   if (hasSpanish(pathname)) return "es";
+  if (queryLang(request) === "es") return "en";
   const explicit = queryLang(request);
   if (explicit === "en" || explicit === "ja") return explicit;
   return langFromAccept(request.headers.get("Accept-Language"), ["en", "ja"]);
@@ -160,8 +161,51 @@ export function rewritePublicJaUrls(text) {
   return rewritePublicLangUrls(text, "ja", "ja");
 }
 
+function rewriteSpanishPublicUrl(raw) {
+  if (!raw) return raw;
+  let absolute = false;
+  let working = raw;
+  if (/^https?:\/\//i.test(raw)) {
+    let url;
+    try {
+      url = new URL(raw);
+    } catch {
+      return raw;
+    }
+    if (url.hostname !== "lurk.jp") return raw;
+    absolute = true;
+    working = `${url.pathname}${url.search}${url.hash}`;
+  } else if (!raw.startsWith("/")) {
+    return raw;
+  }
+  const parts = splitHref(working);
+  const pathname = parts.path || "/";
+  if (pathname !== "/es-es" && !pathname.startsWith("/es-es/")) return raw;
+  if (isAssetPath(pathname) && !pathname.endsWith(".xml")) return raw;
+  const bare = stripLangPrefix(pathname);
+  const params = new URLSearchParams(parts.query);
+  params.set("lang", "es");
+  const next = `${bare}?${params.toString()}${parts.hash}`;
+  return absolute ? `https://lurk.jp${next}` : next;
+}
+
 export function rewritePublicEsUrls(text) {
-  return rewritePublicLangUrls(rewritePublicLangUrls(text, "_es", "es"), "es", "es");
+  return String(text)
+    .replace(
+      /\b(href|src)=("([^"]*)"|'([^']*)')/gi,
+      (full, attr, _quoted, d, s) => {
+        const value = d ?? s ?? "";
+        const next = rewriteSpanishPublicUrl(value);
+        if (next === value) return full;
+        const quote = d != null ? '"' : "'";
+        return `${attr}=${quote}${next}${quote}`;
+      },
+    )
+    .replace(/<(link|guid)>([^<]*)<\/\1>/gi, (full, tag, value) => {
+      const next = rewriteSpanishPublicUrl(value.trim());
+      if (next === value.trim()) return full;
+      return `<${tag}>${next}</${tag}>`;
+    });
 }
 
 export function publicJaRedirect(request) {
@@ -233,7 +277,7 @@ export function rewriteHref(href, { stripPrefix, explicitLang }) {
   if (isAssetPath(pathname)) {
     if (pathname.endsWith(".xml")) {
       const prefix = internalPrefix(pathname);
-      if (prefix === "ja" || prefix === "es" || prefix === "_es") {
+      if (prefix === "ja" || prefix === "es-es") {
         const bare = stripLangPrefix(pathname);
         const lang = prefix === "ja" ? "ja" : "es";
         const next = `${bare}?lang=${lang}${parts.hash}`;

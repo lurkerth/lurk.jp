@@ -1,5 +1,5 @@
 ---
 title: "blog"
-description: "entradas del blog."
+description: "posts del blog."
 translated: true
 ---

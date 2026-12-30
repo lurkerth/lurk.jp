@@ -92,7 +92,7 @@ Los VLAN ID de `ge-0/0/0` son independientes de las VLAN del switch. Reutilizar 
 
 ### 4.1 Cuidado con inet.0 y los IRB inactivos
 
-Si creas `irb.20` y omites `set routing-instances dmz interface irb.20`, ese IRB se queda en `inet.0`. El switch sigue enrutando entre todas las redes conectadas que queden en la tabla por defecto, así que `dmz` puede comunicarse con ellas sin mostrar ningún aviso.
+Si creas `irb.20` y omites `set routing-instances dmz interface irb.20`, ese IRB se queda en `inet.0`. El switch sigue enrutando entre todas las redes conectadas que queden en la tabla por defecto, así que `dmz` puede comunicarse con ellas y nadie te avisa.
 
 Un `irb` también sigue en `up/down` hasta que al menos un puerto físico de esa VLAN esté up. Si los puertos de acceso están desconectados o el trunk no transporta esa VLAN, no se puede acceder al gateway aunque la configuración se haya aplicado.
 
@@ -111,6 +111,6 @@ ping routing-instance prod 10.0.10.1
 
 ## Resumen
 
-Para añadir otro segmento aislado basta con una VLAN, un `irb` y un `virtual-router` con su propia ruta por defecto. Si más adelante dos segmentos necesitan tráfico controlado entre ellos, pásalo por un firewall o una security zone de SRX, o pasa solo determinados prefijos de una tabla a otra con un RIB-group o una política de importación explícita, y deja el resto de tablas fuera de `inet.0`.
+Para añadir otro segmento aislado basta con una VLAN, un `irb` y un `virtual-router` con su propia ruta por defecto. Si más adelante dos segmentos tienen que comunicarse de forma controlada, pasa ese tráfico por un firewall o una security zone de SRX, o pasa solo determinados prefijos de una tabla a otra con un RIB-group o una política de importación explícita, y deja el resto de tablas fuera de `inet.0`.
 
 Feliz Navidad, y que las rutas se queden donde las pusiste.

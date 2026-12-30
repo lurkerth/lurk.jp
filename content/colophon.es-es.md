@@ -1,13 +1,13 @@
 ---
 title: "colophon"
 layout: single
-description: "cómo está hecha lurk.jp: HTML estático, CSS y poco peso"
+description: "cómo está hecha lurk.jp: HTML y CSS estáticos y poco peso"
 translated: true
 ---
 
-Esta web es HTML y CSS estáticos, generados con [Hugo](https://gohugo.io/).
+Esta web es estática, hecha con HTML y CSS y generada con [Hugo](https://gohugo.io/).
 
-El texto usa la serif del sistema. El código usa la monoespaciada del sistema. No se carga ninguna fuente.
+Tanto el texto como el código usan las fuentes del sistema. No se carga ninguna fuente.
 
 La paleta es oscura: fondo `#282a36`, texto `#d4d0c8`, acento `#f0d264` y texto secundario `#9c9db5`.
 
