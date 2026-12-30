@@ -1,0 +1,27 @@
+{{- $href := .href -}}
+{{- $prefix := .prefix -}}
+{{- $u := urls.Parse $href -}}
+{{- $path := $u.Path -}}
+{{- $host := "" -}}
+{{- $internal := false -}}
+{{- if $u.IsAbs -}}
+  {{- if eq $u.Hostname "lurk.jp" -}}
+    {{- $internal = true -}}
+    {{- $host = "https://lurk.jp" -}}
+  {{- end -}}
+{{- else if strings.HasPrefix $href "/" -}}
+  {{- $internal = true -}}
+{{- end -}}
+{{- if not $internal -}}
+  {{- $href -}}
+{{- else if or (eq $path (printf "/%s" $prefix)) (strings.HasPrefix $path (printf "/%s/" $prefix)) -}}
+  {{- $href -}}
+{{- else if findRE `^.*\.(css|xml|png|jpe?g|gif|webp|svg|ico|txt|json|js|map|woff2?)$` $path -}}
+  {{- $href -}}
+{{- else -}}
+  {{- $nextPath := printf "/%s%s" $prefix $path -}}
+  {{- if eq $path "/" -}}
+    {{- $nextPath = printf "/%s/" $prefix -}}
+  {{- end -}}
+  {{- printf "%s%s%s%s" $host $nextPath (cond (ne $u.RawQuery "") (printf "?%s" $u.RawQuery) "") (cond (ne $u.Fragment "") (printf "#%s" $u.Fragment) "") -}}
+{{- end -}}

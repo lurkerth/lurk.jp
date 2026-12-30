@@ -1,0 +1,62 @@
+{{- $href := . -}}
+{{- $u := urls.Parse $href -}}
+{{- $path := $u.Path -}}
+{{- $host := "" -}}
+{{- $internal := false -}}
+{{- if $u.IsAbs -}}
+  {{- if eq $u.Hostname "lurk.jp" -}}
+    {{- $internal = true -}}
+    {{- $host = "https://lurk.jp" -}}
+  {{- end -}}
+{{- else if strings.HasPrefix $href "/" -}}
+  {{- $internal = true -}}
+{{- end -}}
+{{- if not $internal -}}
+  {{- $href -}}
+{{- else -}}
+  {{- $prefix := "" -}}
+  {{- if or (eq $path "/ja") (strings.HasPrefix $path "/ja/") -}}
+    {{- $prefix = "ja" -}}
+  {{- else if or (eq $path "/es-es") (strings.HasPrefix $path "/es-es/") -}}
+    {{- $prefix = "es-es" -}}
+  {{- end -}}
+  {{- $asset := findRE `^.*\.(css|xml|png|jpe?g|gif|webp|svg|ico|txt|json|js|map|woff2?)$` $path -}}
+  {{- if and $prefix $asset (strings.HasSuffix $path ".xml") -}}
+    {{- $bare := strings.TrimPrefix (printf "/%s" $prefix) $path -}}
+    {{- if or (eq $bare "") (eq $bare "/") -}}
+      {{- $bare = "/" -}}
+    {{- end -}}
+    {{- $lang := "ja" -}}
+    {{- if eq $prefix "es-es" -}}
+      {{- $lang = "es" -}}
+    {{- end -}}
+    {{- printf "%s%s?lang=%s%s" $host $bare $lang (cond (ne $u.Fragment "") (printf "#%s" $u.Fragment) "") -}}
+  {{- else if $asset -}}
+    {{- $href -}}
+  {{- else if $prefix -}}
+    {{- $bare := strings.TrimPrefix (printf "/%s" $prefix) $path -}}
+    {{- if or (eq $bare "") -}}
+      {{- $bare = "/" -}}
+    {{- else if not (strings.HasPrefix $bare "/") -}}
+      {{- $bare = printf "/%s" $bare -}}
+    {{- end -}}
+    {{- $query := $u.RawQuery -}}
+    {{- if $u.IsAbs -}}
+      {{- $lang := "ja" -}}
+      {{- if eq $prefix "es-es" -}}
+        {{- $lang = "es" -}}
+      {{- end -}}
+      {{- $params := $query -}}
+      {{- if $params -}}
+        {{- $params = printf "%s&lang=%s" $params $lang -}}
+      {{- else -}}
+        {{- $params = printf "lang=%s" $lang -}}
+      {{- end -}}
+      {{- printf "%s%s?%s%s" $host $bare $params (cond (ne $u.Fragment "") (printf "#%s" $u.Fragment) "") -}}
+    {{- else -}}
+      {{- printf "%s%s%s" $bare (cond (ne $query "") (printf "?%s" $query) "") (cond (ne $u.Fragment "") (printf "#%s" $u.Fragment) "") -}}
+    {{- end -}}
+  {{- else -}}
+    {{- $href -}}
+  {{- end -}}
+{{- end -}}

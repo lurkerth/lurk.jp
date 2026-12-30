@@ -1,0 +1,10 @@
+{{- $rel := .RelPermalink -}}
+{{- with .Site.LanguagePrefix -}}
+  {{- $rel = strings.TrimPrefix . $rel -}}
+  {{- if or (eq $rel "") (eq $rel "/") -}}
+    {{- $rel = "/" -}}
+  {{- else if not (strings.HasPrefix $rel "/") -}}
+    {{- $rel = printf "/%s" $rel -}}
+  {{- end -}}
+{{- end -}}
+{{- $rel -}}
