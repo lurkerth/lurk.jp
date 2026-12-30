@@ -82,5 +82,11 @@ describe("page weight budget", () => {
       "utf8",
     );
     assert.match(jaLong, /class="?toc-label"?>目次</);
+
+    const esLong = readFileSync(
+      join(PUBLIC, "es-es", "blog", "junos-vlan-irb-routing-instances", "index.html"),
+      "utf8",
+    );
+    assert.match(esLong, /class="?toc-label"?>índice</);
   });
 });

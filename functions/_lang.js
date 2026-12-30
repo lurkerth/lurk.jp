@@ -1,8 +1,11 @@
 // Cookie-free language resolution: ?lang= overrides path prefix, then Accept-Language.
+// Spanish HTML is built at /es-es. Public ?lang=es selects it. /es and /es-es are not public paths.
 
-export const LANGS = ["en", "ja"];
+export const LANGS = ["en", "ja", "es"];
 const LANG_SET = new Set(LANGS);
 const PREFIXED = ["ja"];
+const INTERNAL_PREFIXES = ["ja", "es-es"];
+const ES_ASSET_PREFIX = "es-es";
 
 export function queryLang(request) {
   try {
@@ -22,18 +25,47 @@ export function pathLang(pathname) {
   return null;
 }
 
+export function internalPrefix(pathname) {
+  for (const prefix of INTERNAL_PREFIXES) {
+    if (pathname === `/${prefix}` || pathname.startsWith(`/${prefix}/`)) return prefix;
+  }
+  return null;
+}
+
 export function stripLangPrefix(pathname) {
-  const lang = pathLang(pathname);
-  if (!lang) return pathname || "/";
-  const stripped = pathname.slice(lang.length + 1);
+  const prefix = internalPrefix(pathname);
+  if (!prefix) return pathname || "/";
+  const stripped = pathname.slice(prefix.length + 1);
   return stripped ? stripped : "/";
 }
 
 export function localizePath(pathname, lang) {
   const bare = stripLangPrefix(pathname || "/");
   if (lang === "en") return bare;
-  if (bare === "/") return `/${lang}/`;
-  return `/${lang}${bare.startsWith("/") ? bare : `/${bare}`}`;
+  const prefix = lang === "es" ? ES_ASSET_PREFIX : lang;
+  if (bare === "/") return `/${prefix}/`;
+  return `/${prefix}${bare.startsWith("/") ? bare : `/${bare}`}`;
+}
+
+export function hasSpanish(pathname) {
+  const bare = stripLangPrefix(pathname || "/");
+  if (bare === "/about" || bare === "/about/" || bare === "/about/index.html") return true;
+  if (bare === "/colophon" || bare === "/colophon/" || bare === "/colophon/index.html") {
+    return true;
+  }
+  if (bare === "/rss" || bare === "/rss/" || bare === "/rss/index.html") return true;
+  if (bare === "/blog" || bare === "/blog/" || bare.startsWith("/blog/")) return true;
+  if (bare === "/tags" || bare === "/tags/" || bare.startsWith("/tags/")) return true;
+  return false;
+}
+
+export function isHiddenSpanishPath(pathname) {
+  return (
+    pathname === "/es" ||
+    pathname.startsWith("/es/") ||
+    pathname === "/es-es" ||
+    pathname.startsWith("/es-es/")
+  );
 }
 
 function parseAcceptLanguage(header) {
@@ -71,10 +103,10 @@ function bestMatch(entries, prefix) {
   return { q, index };
 }
 
-export function langFromAccept(header) {
+export function langFromAccept(header, langs = LANGS) {
   const entries = parseAcceptLanguage(header);
   let best = { lang: "en", q: -1, index: Infinity };
-  for (const lang of LANGS) {
+  for (const lang of langs) {
     const match = bestMatch(entries, lang);
     if (match.q < 0) continue;
     if (match.q > best.q || (match.q === best.q && match.index < best.index)) {
@@ -92,25 +124,88 @@ export function resolveLang(request) {
   );
 }
 
+export function servedLang(request) {
+  const lang = resolveLang(request);
+  if (lang !== "es") return lang;
+  const pathname = new URL(request.url).pathname;
+  if (hasSpanish(pathname)) return "es";
+  if (queryLang(request) === "es") return "en";
+  const explicit = queryLang(request);
+  if (explicit === "en" || explicit === "ja") return explicit;
+  return langFromAccept(request.headers.get("Accept-Language"), ["en", "ja"]);
+}
+
 function stripPrefixPath(pathname, prefix) {
   if (pathname === `/${prefix}` || pathname === `/${prefix}/`) return "/";
   if (!pathname.startsWith(`/${prefix}/`)) return null;
   return pathname.slice(prefix.length + 1) || "/";
 }
 
-export function rewritePublicJaUrls(text) {
-  return String(text).replace(
-    /(https:\/\/lurk\.jp)?\/ja(\/[^"'<\s]*)?/g,
-    (full, host, rest) => {
-      const path = rest || "/";
-      const prefix = host || "";
-      if (/\.(css|xml|png|jpe?g|gif|webp|svg|ico|txt|json|js|map|woff2?)(\?|$)/i.test(path)) {
-        return `${prefix}${path}`;
-      }
-      if (path.includes("?")) return `${prefix}${path}&lang=ja`;
-      return `${prefix}${path}?lang=ja`;
-    },
+function rewritePublicLangUrls(text, pathPrefix, lang) {
+  const pattern = new RegExp(
+    `(https:\\/\\/lurk\\.jp)?\\/${pathPrefix}(?=\\/|$|["'\\s<])(\\/[^"'<\\s]*)?`,
+    "g",
   );
+  return String(text).replace(pattern, (full, host, rest) => {
+    const path = rest || "/";
+    const prefix = host || "";
+    if (/\.(css|xml|png|jpe?g|gif|webp|svg|ico|txt|json|js|map|woff2?)(\?|$)/i.test(path)) {
+      return `${prefix}${path}`;
+    }
+    if (path.includes("?")) return `${prefix}${path}&lang=${lang}`;
+    return `${prefix}${path}?lang=${lang}`;
+  });
+}
+
+export function rewritePublicJaUrls(text) {
+  return rewritePublicLangUrls(text, "ja", "ja");
+}
+
+function rewriteSpanishPublicUrl(raw) {
+  if (!raw) return raw;
+  let absolute = false;
+  let working = raw;
+  if (/^https?:\/\//i.test(raw)) {
+    let url;
+    try {
+      url = new URL(raw);
+    } catch {
+      return raw;
+    }
+    if (url.hostname !== "lurk.jp") return raw;
+    absolute = true;
+    working = `${url.pathname}${url.search}${url.hash}`;
+  } else if (!raw.startsWith("/")) {
+    return raw;
+  }
+  const parts = splitHref(working);
+  const pathname = parts.path || "/";
+  if (pathname !== "/es-es" && !pathname.startsWith("/es-es/")) return raw;
+  if (isAssetPath(pathname) && !pathname.endsWith(".xml")) return raw;
+  const bare = stripLangPrefix(pathname);
+  const params = new URLSearchParams(parts.query);
+  params.set("lang", "es");
+  const next = `${bare}?${params.toString()}${parts.hash}`;
+  return absolute ? `https://lurk.jp${next}` : next;
+}
+
+export function rewritePublicEsUrls(text) {
+  return String(text)
+    .replace(
+      /\b(href|src)=("([^"]*)"|'([^']*)')/gi,
+      (full, attr, _quoted, d, s) => {
+        const value = d ?? s ?? "";
+        const next = rewriteSpanishPublicUrl(value);
+        if (next === value) return full;
+        const quote = d != null ? '"' : "'";
+        return `${attr}=${quote}${next}${quote}`;
+      },
+    )
+    .replace(/<(link|guid)>([^<]*)<\/\1>/gi, (full, tag, value) => {
+      const next = rewriteSpanishPublicUrl(value.trim());
+      if (next === value.trim()) return full;
+      return `<${tag}>${next}</${tag}>`;
+    });
 }
 
 export function publicJaRedirect(request) {
@@ -180,10 +275,14 @@ export function rewriteHref(href, { stripPrefix, explicitLang }) {
   const parts = splitHref(working);
   let pathname = parts.path || "/";
   if (isAssetPath(pathname)) {
-    if (pathLang(pathname) === "ja" && pathname.endsWith(".xml")) {
-      const bare = stripLangPrefix(pathname);
-      const next = `${bare}?lang=ja${parts.hash}`;
-      return absolute ? `https://lurk.jp${next}` : next;
+    if (pathname.endsWith(".xml")) {
+      const prefix = internalPrefix(pathname);
+      if (prefix === "ja" || prefix === "es-es") {
+        const bare = stripLangPrefix(pathname);
+        const lang = prefix === "ja" ? "ja" : "es";
+        const next = `${bare}?lang=${lang}${parts.hash}`;
+        return absolute ? `https://lurk.jp${next}` : next;
+      }
     }
     return href;
   }

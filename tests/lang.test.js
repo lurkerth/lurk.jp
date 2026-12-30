@@ -7,7 +7,9 @@ import {
   resolveLang,
   rewriteHref,
   rewriteHtml,
+  rewritePublicEsUrls,
   rewritePublicJaUrls,
+  servedLang,
   stripLangPrefix,
 } from "../functions/_lang.js";
 import { onRequest } from "../functions/index.js";
@@ -30,12 +32,13 @@ describe("Accept-Language negotiation", () => {
     assert.equal(langFromAccept("en-US"), "en");
   });
 
-  it("ignores Spanish Accept-Language tags and falls back among en and ja", () => {
-    assert.equal(langFromAccept("es-ES"), "en");
-    assert.equal(langFromAccept("es"), "en");
-    assert.equal(langFromAccept("es-MX"), "en");
-    assert.equal(langFromAccept("es-ES,ja;q=0.5"), "ja");
-    assert.equal(langFromAccept("es-ES,en;q=0.5"), "en");
+  it("matches Spanish prefixes, including regional tags", () => {
+    assert.equal(langFromAccept("es-ES"), "es");
+    assert.equal(langFromAccept("es"), "es");
+    assert.equal(langFromAccept("es-MX"), "es");
+    assert.equal(langFromAccept("es-ES,ja;q=0.5"), "es");
+    assert.equal(langFromAccept("es-ES,en;q=0.5"), "es");
+    assert.equal(langFromAccept("ja;q=0.8,es-ES;q=0.4"), "ja");
   });
 
   it("honors q-values and header order on ties", () => {
@@ -48,12 +51,12 @@ describe("Accept-Language negotiation", () => {
 });
 
 describe("query and path language", () => {
-  it("accepts only explicit lang=en|ja", () => {
+  it("accepts only explicit lang=en|ja|es", () => {
     assert.equal(queryLang(request("https://lurk.jp/?lang=ja")), "ja");
     assert.equal(queryLang(request("https://lurk.jp/?lang=JA")), "ja");
     assert.equal(queryLang(request("https://lurk.jp/?lang=en")), "en");
-    assert.equal(queryLang(request("https://lurk.jp/?lang=es")), null);
-    assert.equal(queryLang(request("https://lurk.jp/?lang=ES")), null);
+    assert.equal(queryLang(request("https://lurk.jp/?lang=es")), "es");
+    assert.equal(queryLang(request("https://lurk.jp/?lang=ES")), "es");
     assert.equal(queryLang(request("https://lurk.jp/?lang=fr")), null);
     assert.equal(queryLang(request("https://lurk.jp/")), null);
   });
@@ -80,10 +83,53 @@ describe("query and path language", () => {
       resolveLang(
         request("https://lurk.jp/ja/?lang=es", { "Accept-Language": "ja" }),
       ),
-      "ja",
+      "es",
     );
     assert.equal(
       resolveLang(request("https://lurk.jp/blog/", { "Accept-Language": "es-MX" })),
+      "es",
+    );
+  });
+
+  it("keeps home, tools, and missing pages on en or ja when Spanish is requested", () => {
+    assert.equal(
+      servedLang(request("https://lurk.jp/", { "Accept-Language": "es-ES" })),
+      "en",
+    );
+    assert.equal(
+      servedLang(request("https://lurk.jp/tools/", { "Accept-Language": "es-MX" })),
+      "en",
+    );
+    assert.equal(
+      servedLang(
+        request("https://lurk.jp/", { "Accept-Language": "es-ES,ja;q=0.5" }),
+      ),
+      "ja",
+    );
+    assert.equal(
+      servedLang(request("https://lurk.jp/?lang=es", { "Accept-Language": "ja" })),
+      "en",
+    );
+    assert.equal(
+      servedLang(
+        request("https://lurk.jp/tools/?lang=es", { "Accept-Language": "ja" }),
+      ),
+      "en",
+    );
+    assert.equal(
+      servedLang(request("https://lurk.jp/about/?lang=es", { "Accept-Language": "en" })),
+      "es",
+    );
+    assert.equal(
+      servedLang(
+        request("https://lurk.jp/about/?lang=en", { "Accept-Language": "es-ES" }),
+      ),
+      "en",
+    );
+    assert.equal(
+      servedLang(
+        request("https://lurk.jp/no-such-page/", { "Accept-Language": "es-ES" }),
+      ),
       "en",
     );
   });
@@ -93,6 +139,10 @@ describe("query and path language", () => {
     assert.equal(localizePath("/blog/", "ja"), "/ja/blog/");
     assert.equal(localizePath("/ja/about/", "en"), "/about/");
     assert.equal(stripLangPrefix("/ja/tools/"), "/tools/");
+    assert.equal(localizePath("/about/", "es"), "/es-es/about/");
+    assert.equal(localizePath("/blog/index.xml", "es"), "/es-es/blog/index.xml");
+    assert.equal(stripLangPrefix("/es-es/about/"), "/about/");
+    assert.equal(stripLangPrefix("/es/about/"), "/es/about/");
   });
 });
 
@@ -139,6 +189,29 @@ describe("internal link rewriting", () => {
       "/blog/index.xml?lang=ja",
     );
     assert.equal(
+      rewriteHref("/es-es/blog/", { stripPrefix: true, explicitLang: "es" }),
+      "/blog/?lang=es",
+    );
+    assert.equal(
+      rewriteHref("/es-es/about/", { stripPrefix: true, explicitLang: null }),
+      "/about/",
+    );
+    assert.equal(
+      rewritePublicEsUrls('<link>https://lurk.jp/es-es/blog/hello-world/</link>'),
+      "<link>https://lurk.jp/blog/hello-world/?lang=es</link>",
+    );
+    const untouched = [
+      "mira /es/ en esta frase",
+      '<a href="https://example.com/es/notes">externo</a>',
+      '<a href="https://example.com/es-es/blog/">otro</a>',
+      "https://lurk.jp/es/about/",
+    ].join(" ");
+    assert.equal(rewritePublicEsUrls(untouched), untouched);
+    assert.equal(
+      rewritePublicEsUrls('<a href="https://lurk.jp/es-es/rss/">rss</a>'),
+      '<a href="https://lurk.jp/rss/?lang=es">rss</a>',
+    );
+    assert.equal(
       rewriteHref("https://paste.lurk.jp", {
         stripPrefix: true,
         explicitLang: "ja",
@@ -174,8 +247,16 @@ describe("Pages Function language rewrite", () => {
   const pages = {
     "/": "<!doctype html><html lang=en><body><a href=/>home</a><p>en home</p></body></html>",
     "/ja/": "<!doctype html><html lang=ja><body><a href=/ja/>ホーム</a><p>ja home</p></body></html>",
+    "/about/": "<!doctype html><html lang=en><body><h1>about</h1><p>I come from a NetSecOps background</p></body></html>",
     "/blog/": "<!doctype html><html lang=en><body><h1>blog</h1></body></html>",
     "/ja/blog/": "<!doctype html><html lang=ja><body><h1>ブログ</h1><a href=/ja/blog/hello-world/>x</a></body></html>",
+    "/es-es/about/": "<!doctype html><html lang=es-ES><body><h1>about</h1><p>Me dedico a NetSecOps</p><a href=/es-es/colophon/>colophon</a><a href=/>home</a></body></html>",
+    "/es-es/blog/": "<!doctype html><html lang=es-ES><body><h1>blog</h1><a href=/es-es/blog/hello-world/>Hello, world</a></body></html>",
+    "/es-es/blog/hello-world/": "<!doctype html><html lang=es-ES><body><h1>Hello, world</h1></body></html>",
+    "/blog/english-only/": "<!doctype html><html lang=en><body><h1>English only</h1><p>english post</p></body></html>",
+    "/tags/solo/": "<!doctype html><html lang=en><body><h1>#solo</h1><p>english tag</p></body></html>",
+    "/tools/": "<!doctype html><html lang=en><body><h1>tools</h1><p>en tools</p></body></html>",
+    "/ja/tools/": "<!doctype html><html lang=ja><body><h1>ツール</h1></body></html>",
     "/404.html": "<!doctype html><html lang=en><body><h1>404</h1><p>page not found.</p></body></html>",
     "/ja/404.html": "<!doctype html><html lang=ja><body><h1>404</h1><p>ページが見つかりません。</p></body></html>",
   };
@@ -188,6 +269,18 @@ describe("Pages Function language rewrite", () => {
     "/ja/blog/index.xml": {
       body: "<rss><channel><title>ja feed</title></channel></rss>",
       type: "application/xml",
+    },
+    "/es-es/blog/index.xml": {
+      body: "<rss><channel><title>es feed</title><link>https://lurk.jp/es-es/blog/hello-world/</link><description>mira /es/ y https://example.com/es/notes</description></channel></rss>",
+      type: "application/xml",
+    },
+    "/tags/solo/index.xml": {
+      body: "<rss><channel><title>en solo feed</title></channel></rss>",
+      type: "application/xml",
+    },
+    "/es/about/": {
+      body: "<!doctype html><html lang=es><body><h1>stale spanish cache</h1></body></html>",
+      type: "text/html; charset=utf-8",
     },
     "/tags/junos/index.xml": {
       body: "<rss><channel><title>en tag feed</title></channel></rss>",
@@ -280,14 +373,73 @@ describe("Pages Function language rewrite", () => {
     assert.match(body, /href=\/\?lang=en/);
   });
 
-  it("ignores ?lang=es the same way as an unknown language", async () => {
-    const unknown = await dispatch("https://lurk.jp/?lang=es", {
-      "Accept-Language": "en",
+  it("serves Spanish on translated pages and keeps ?lang=es across a home detour", async () => {
+    const about = await dispatch("https://lurk.jp/about/", {
+      "Accept-Language": "es-ES",
     });
-    const body = await unknown.text();
-    assert.equal(unknown.status, 200);
-    assert.match(body, /en home/);
-    assert.equal(body.includes("lang=es"), false);
+    const aboutBody = await about.text();
+    assert.equal(about.status, 200);
+    assert.match(aboutBody, /lang=es-ES/);
+    assert.match(aboutBody, /Me dedico a NetSecOps/);
+    assert.match(aboutBody, /href=\/colophon\//);
+    assert.equal(aboutBody.includes("/es/"), false);
+    assert.equal(aboutBody.includes("/es-es/"), false);
+    assert.match(about.headers.get("vary") || "", /Accept-Language/);
+    assert.equal(about.headers.get("set-cookie"), null);
+
+    const mexico = await dispatch("https://lurk.jp/blog/", {
+      "Accept-Language": "es-MX",
+    });
+    assert.match(await mexico.text(), /lang=es-ES/);
+
+    const forced = await dispatch("https://lurk.jp/about/?lang=es");
+    const forcedBody = await forced.text();
+    assert.match(forcedBody, /href=\/colophon\/\?lang=es/);
+    assert.match(forcedBody, /href=\/\?lang=es/);
+
+    const home = await dispatch("https://lurk.jp/?lang=es", {
+      "Accept-Language": "es-ES",
+    });
+    const homeBody = await home.text();
+    assert.match(homeBody, /en home/);
+    assert.match(homeBody, /lang=en/);
+    assert.match(homeBody, /href=\/\?lang=es/);
+
+    const tools = await dispatch("https://lurk.jp/tools/?lang=es", {
+      "Accept-Language": "es-ES",
+    });
+    const toolsBody = await tools.text();
+    assert.match(toolsBody, /en tools/);
+    assert.match(toolsBody, /lang=en/);
+
+    const homeJa = await dispatch("https://lurk.jp/?lang=es", {
+      "Accept-Language": "ja",
+    });
+    const homeJaBody = await homeJa.text();
+    assert.match(homeJaBody, /en home/);
+    assert.equal(homeJaBody.includes("ja home"), false);
+
+    const toolsJa = await dispatch("https://lurk.jp/tools/?lang=es", {
+      "Accept-Language": "ja",
+    });
+    assert.match(await toolsJa.text(), /en tools/);
+
+    const english = await dispatch("https://lurk.jp/about/?lang=en", {
+      "Accept-Language": "es-ES",
+    });
+    assert.equal((await english.text()).includes("Me dedico a NetSecOps"), false);
+  });
+
+  it("keeps Japanese on untranslated pages when the visitor also accepts Japanese", async () => {
+    const home = await dispatch("https://lurk.jp/", {
+      "Accept-Language": "es-ES,ja;q=0.5",
+    });
+    assert.match(await home.text(), /ja home/);
+
+    const tools = await dispatch("https://lurk.jp/tools/", {
+      "Accept-Language": "es-ES,ja;q=0.5",
+    });
+    assert.match(await tools.text(), /ツール/);
   });
 
   it("returns a localized 404 without setting cookies", async () => {
@@ -317,7 +469,34 @@ describe("Pages Function language rewrite", () => {
     const forced = await dispatch("https://lurk.jp/blog/index.xml?lang=es", {
       "Accept-Language": "ja",
     });
-    assert.equal(await forced.text(), english);
+    const spanishFeed = await forced.text();
+    assert.equal(forced.status, 200);
+    assert.match(spanishFeed, /es feed/);
+    assert.match(spanishFeed, /https:\/\/lurk\.jp\/blog\/hello-world\/\?lang=es/);
+    assert.match(spanishFeed, /mira \/es\/ y https:\/\/example\.com\/es\/notes/);
+    assert.equal(spanishFeed.includes("/es-es/"), false);
+
+    const missingPost = await dispatch("https://lurk.jp/blog/english-only/?lang=es", {
+      "Accept-Language": "es-ES",
+    });
+    const missingPostBody = await missingPost.text();
+    assert.equal(missingPost.status, 200);
+    assert.match(missingPostBody, /english post/);
+    assert.match(missingPostBody, /lang=en/);
+
+    const missingTag = await dispatch("https://lurk.jp/tags/solo/", {
+      "Accept-Language": "es-ES",
+    });
+    const missingTagBody = await missingTag.text();
+    assert.equal(missingTag.status, 200);
+    assert.match(missingTagBody, /english tag/);
+    assert.match(missingTagBody, /lang=en/);
+
+    const missingFeed = await dispatch("https://lurk.jp/tags/solo/index.xml?lang=es", {
+      "Accept-Language": "es-ES",
+    });
+    assert.equal(missingFeed.status, 200);
+    assert.equal(await missingFeed.text(), files["/tags/solo/index.xml"].body);
 
     const hidden = await dispatch("https://lurk.jp/ja/blog/index.xml", {
       "Accept-Language": "es-ES",
@@ -366,11 +545,24 @@ describe("Pages Function language rewrite", () => {
     assert.match(body, /href="\/about\/\?lang=ja"/);
   });
 
-  it("returns the normal 404 for /es paths", async () => {
-    for (const path of ["/es", "/es/", "/es/blog/", "/es/about/", "/es/blog/index.xml"]) {
-      const response = await dispatch(`https://lurk.jp${path}`);
+  it("returns the normal 404 for /es and /es-es paths and never serves the stale /es asset", async () => {
+    for (const path of [
+      "/es",
+      "/es/",
+      "/es/blog/",
+      "/es/about/",
+      "/es/blog/index.xml",
+      "/es-es/",
+      "/es-es/about/",
+    ]) {
+      const response = await dispatch(`https://lurk.jp${path}`, {
+        "Accept-Language": "es-ES",
+      });
       assert.equal(response.status, 404, path);
       assert.equal(response.headers.get("location"), null, path);
+      const body = await response.text();
+      assert.equal(body.includes("stale spanish cache"), false, path);
+      assert.match(body, /page not found/);
     }
   });
 

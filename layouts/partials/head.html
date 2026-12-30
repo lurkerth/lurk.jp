@@ -8,14 +8,19 @@
 {{- end -}}
 {{- $enPage := . -}}
 {{- $jaPage := . -}}
+{{- $esPage := . -}}
 {{- range .AllTranslations -}}
   {{- if eq .Language.Lang "en" -}}{{- $enPage = . -}}{{- end -}}
   {{- if eq .Language.Lang "ja" -}}{{- $jaPage = . -}}{{- end -}}
+  {{- if eq .Language.Lang "es-es" -}}{{- $esPage = . -}}{{- end -}}
 {{- end -}}
 {{- $enURL := $enPage.Permalink -}}
 {{- $jaURL := partial "public-ja-url.html" $jaPage -}}
+{{- $esURL := partial "public-es-url.html" $esPage -}}
+{{- $hasEs := eq (partial "has-es.html" .) "true" -}}
 {{- $canonical := .Permalink -}}
 {{- if eq .Site.Language.Lang "ja" -}}{{- $canonical = $jaURL -}}{{- end -}}
+{{- if eq .Site.Language.Lang "es-es" -}}{{- $canonical = $esURL -}}{{- end -}}
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" content="#282a36" />
@@ -42,6 +47,9 @@
 <link rel="canonical" href="{{ $canonical }}" />
 <link rel="alternate" hreflang="en" href="{{ $enURL }}" />
 <link rel="alternate" hreflang="ja" href="{{ $jaURL }}" />
+{{ if $hasEs -}}
+<link rel="alternate" hreflang="es-ES" href="{{ $esURL }}" />
+{{ end -}}
 <link rel="alternate" hreflang="x-default" href="{{ $enURL }}" />
 {{ end -}}
 {{ $css := resources.Get "css/style.css" | minify | fingerprint }}
@@ -54,4 +62,5 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
 {{ $feed := "/blog/index.xml" }}
 {{ if eq .Site.Language.Lang "ja" }}{{ $feed = "/blog/index.xml?lang=ja" }}{{ end }}
+{{ if eq .Site.Language.Lang "es-es" }}{{ $feed = "/blog/index.xml?lang=es" }}{{ end }}
 <link rel="alternate" type="application/rss+xml" title="{{ .Site.Title }}" href="{{ $feed }}" />
