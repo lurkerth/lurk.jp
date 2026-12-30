@@ -1,0 +1,5 @@
+{{- $en := . -}}
+{{- range .AllTranslations -}}
+  {{- if eq .Language.Lang "en" -}}{{- $en = . -}}{{- end -}}
+{{- end -}}
+{{- printf "%s?lang=es" $en.Permalink -}}

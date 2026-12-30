@@ -1,0 +1,9 @@
+{{- $has := false -}}
+{{- range .AllTranslations -}}
+  {{- if eq .Language.Lang "es" -}}
+    {{- if or .Params.translated (eq .Kind "taxonomy") (eq .Kind "term") -}}
+      {{- $has = true -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $has -}}

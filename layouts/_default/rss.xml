@@ -12,6 +12,12 @@
   {{- $imageURL = $enHome.Permalink -}}
   {{- $imageLink = $enHome.Permalink -}}
 {{- end -}}
+{{- if eq .Site.Language.Lang "es" -}}
+  {{- $channelLink = printf "%s?lang=es" $enHome.Permalink -}}
+  {{- $self = "https://lurk.jp/blog/index.xml?lang=es" -}}
+  {{- $imageURL = $enHome.Permalink -}}
+  {{- $imageLink = $enHome.Permalink -}}
+{{- end -}}
 {{- printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>\n<?xml-stylesheet type=\"text/css\" href=\"/rss.css\"?>" | safeHTML }}
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
@@ -31,6 +37,9 @@
     {{- $item := .Permalink -}}
     {{- if eq $.Site.Language.Lang "ja" -}}
       {{- $item = partial "public-ja-url.html" . -}}
+    {{- end }}
+    {{- if eq $.Site.Language.Lang "es" -}}
+      {{- $item = partial "public-es-url.html" . -}}
     {{- end }}
     <item>
       <title>{{ .Title }}</title>

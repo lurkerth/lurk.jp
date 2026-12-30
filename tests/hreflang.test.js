@@ -25,20 +25,28 @@ function hrefFor(html, pattern) {
   return href[1] || href[2] || href[3];
 }
 
-function assertAlternates(html, { en, ja }) {
+function assertAlternates(html, { en, ja, es }) {
   assert.equal(hrefFor(html, /hreflang\s*=\s*"?en"?/i), en);
   assert.equal(hrefFor(html, /hreflang\s*=\s*"?ja"?/i), ja);
   assert.equal(hrefFor(html, /hreflang\s*=\s*"?x-default"?/i), en);
-  assert.equal(
-    links(html).some((item) => /hreflang\s*=\s*"?es"?/i.test(item)),
-    false,
-  );
+  if (es) {
+    assert.equal(hrefFor(html, /hreflang\s*=\s*"?es-ES"?/i), es);
+    assert.equal(es.includes("/es/"), false, `${es} must not use a /es/ path`);
+    assert.equal(es.includes("/_es/"), false, `${es} must not use a /_es/ path`);
+    assert.equal(es.endsWith("?lang=es"), true, `${es} must use ?lang=es`);
+  } else {
+    assert.equal(
+      links(html).some((item) => /hreflang\s*=\s*"?es/i.test(item)),
+      false,
+    );
+  }
   assert.equal(en.includes("?"), false, `${en} must not carry a query`);
   assert.equal(ja.includes("/ja/"), false, `${ja} must not use a /ja/ path`);
   assert.equal(ja.endsWith("?lang=ja"), true, `${ja} must use ?lang=ja`);
   for (const tag of links(html)) {
     if (!/hreflang|canonical|rss\+xml/i.test(tag)) continue;
     assert.equal(/\/ja(\/|"|'|\s|>)/.test(tag), false, tag);
+    assert.equal(/\/_?es(\/|"|'|\s|>)/.test(tag), false, tag);
   }
 }
 
@@ -70,6 +78,7 @@ describe("hreflang and canonical permalinks", () => {
     assertAlternates(en, {
       en: "https://lurk.jp/blog/",
       ja: "https://lurk.jp/blog/?lang=ja",
+      es: "https://lurk.jp/blog/?lang=es",
     });
 
     const ja = page("ja/blog/index.html");
@@ -80,6 +89,19 @@ describe("hreflang and canonical permalinks", () => {
     assertAlternates(ja, {
       en: "https://lurk.jp/blog/",
       ja: "https://lurk.jp/blog/?lang=ja",
+      es: "https://lurk.jp/blog/?lang=es",
+    });
+
+    const es = page("_es/blog/index.html");
+    assert.equal(
+      hrefFor(es, /rel\s*=\s*"?canonical"?/i),
+      "https://lurk.jp/blog/?lang=es",
+    );
+    assert.match(es, /<html lang="?es-ES"?/);
+    assertAlternates(es, {
+      en: "https://lurk.jp/blog/",
+      ja: "https://lurk.jp/blog/?lang=ja",
+      es: "https://lurk.jp/blog/?lang=es",
     });
   });
 
@@ -93,6 +115,7 @@ describe("hreflang and canonical permalinks", () => {
     assertAlternates(en, {
       en: "https://lurk.jp/blog/junos-vlan-irb-routing-instances/",
       ja: "https://lurk.jp/blog/junos-vlan-irb-routing-instances/?lang=ja",
+      es: "https://lurk.jp/blog/junos-vlan-irb-routing-instances/?lang=es",
     });
 
     const ja = page(`ja/${slug}`);
@@ -103,6 +126,29 @@ describe("hreflang and canonical permalinks", () => {
     assertAlternates(ja, {
       en: "https://lurk.jp/blog/junos-vlan-irb-routing-instances/",
       ja: "https://lurk.jp/blog/junos-vlan-irb-routing-instances/?lang=ja",
+      es: "https://lurk.jp/blog/junos-vlan-irb-routing-instances/?lang=es",
+    });
+  });
+
+  it("adds Spanish alternates on about and keeps home without them", () => {
+    const about = page("about/index.html");
+    assertAlternates(about, {
+      en: "https://lurk.jp/about/",
+      ja: "https://lurk.jp/about/?lang=ja",
+      es: "https://lurk.jp/about/?lang=es",
+    });
+    const esAbout = page("_es/about/index.html");
+    assert.equal(
+      hrefFor(esAbout, /rel\s*=\s*"?canonical"?/i),
+      "https://lurk.jp/about/?lang=es",
+    );
+    assert.match(esAbout, /<html lang="?es-ES"?/);
+    assert.match(esAbout, /Me dedico a NetSecOps/);
+
+    const tools = page("tools/index.html");
+    assertAlternates(tools, {
+      en: "https://lurk.jp/tools/",
+      ja: "https://lurk.jp/tools/?lang=ja",
     });
   });
 
@@ -114,11 +160,26 @@ describe("hreflang and canonical permalinks", () => {
     assert.equal(/<link>https:\/\/lurk\.jp\/ja\//.test(feed), false);
     assert.equal(/<guid>https:\/\/lurk\.jp\/ja\//.test(feed), false);
 
+    const esFeed = page("_es/blog/index.xml");
+    assert.match(esFeed, /https:\/\/lurk\.jp\/blog\/index\.xml\?lang=es/);
+    assert.match(esFeed, /https:\/\/lurk\.jp\/blog\/hello-world\/\?lang=es/);
+    assert.equal(/<(?:link|guid)>https:\/\/lurk\.jp\/_?es\//.test(esFeed), false);
+
     const sitemap = page("sitemap.xml");
     assert.equal(sitemap.includes("/ja/"), false);
+    assert.equal(sitemap.includes("/es/"), false);
+    assert.equal(sitemap.includes("/_es/"), false);
+    assert.match(sitemap, /https:\/\/lurk\.jp\/about\/\?lang=es/);
+    assert.match(sitemap, /https:\/\/lurk\.jp\/blog\/\?lang=es/);
+    assert.equal(sitemap.includes("https://lurk.jp/?lang=es"), false);
+    assert.equal(sitemap.includes("https://lurk.jp/tools/?lang=es"), false);
     assert.equal(existsSync(join(PUBLIC, "ja", "sitemap.xml")), false);
+    assert.equal(existsSync(join(PUBLIC, "es")), false);
+    assert.equal(existsSync(join(PUBLIC, "_es", "about", "index.html")), true);
     if (existsSync(join(PUBLIC, "en", "sitemap.xml"))) {
       assert.equal(page("en/sitemap.xml").includes("/ja/"), false);
+      assert.equal(page("en/sitemap.xml").includes("/es/"), false);
+      assert.match(page("en/sitemap.xml"), /https:\/\/lurk\.jp\/about\/\?lang=es/);
     }
   });
 });

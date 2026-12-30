@@ -3,13 +3,15 @@ import { homepageKind, terminalResponse } from "./_curl.js";
 import {
   addVary,
   isAssetPath,
+  isHiddenSpanishPath,
   localizePath,
   publicJaRedirect,
   queryLang,
-  resolveLang,
   rewriteHref,
+  rewritePublicEsUrls,
   rewritePublicJaUrls,
   rewriteResponseHtml,
+  servedLang,
 } from "./_lang.js";
 
 function isHomepagePath(pathname) {
@@ -49,7 +51,10 @@ async function fetchAsset(context, pathname) {
     const location = response.headers.get("Location");
     if (!location) break;
     const nextUrl = new URL(location, target);
-    if (pathname.startsWith("/ja") && !nextUrl.pathname.startsWith("/ja")) {
+    if (
+      (pathname.startsWith("/ja") && !nextUrl.pathname.startsWith("/ja")) ||
+      (pathname.startsWith("/_es") && !nextUrl.pathname.startsWith("/_es"))
+    ) {
       return new Response("not found", { status: 404 });
     }
     request = new Request(nextUrl, {
@@ -92,7 +97,7 @@ async function rewriteLinks(response, request) {
   const type = response.headers.get("content-type") || "";
   if (!type.includes("text/html")) return response;
   const html = await response.text();
-  const rewritten = rewriteResponseHtml(html, request, resolveLang(request));
+  const rewritten = rewriteResponseHtml(html, request, servedLang(request));
   return new Response(rewritten, { status: response.status, headers: response.headers });
 }
 
@@ -170,19 +175,33 @@ export async function onRequest(context) {
   if (hiddenJa) return hiddenJa;
 
   const url = new URL(context.request.url);
+  if (isHiddenSpanishPath(url.pathname)) {
+    const notFound = await localizedNotFound(
+      context,
+      "en",
+      new Response("not found", { status: 404 }),
+    );
+    const headers = cacheHeaders(notFound, false);
+    return new Response(context.request.method === "HEAD" ? null : notFound.body, {
+      status: 404,
+      headers,
+    });
+  }
   if (isHomepagePath(url.pathname)) {
     const kind = homepageKind(context.request);
     if (kind !== "html") return terminalResponse(kind);
   }
 
   if (isAssetPath(url.pathname)) {
+    const feedLang = queryLang(context.request);
     if (
-      queryLang(context.request) === "ja" &&
+      (feedLang === "ja" || feedLang === "es") &&
       url.pathname.endsWith(".xml") &&
       url.pathname !== "/sitemap.xml"
     ) {
-      const feed = await fetchAsset(context, localizePath(url.pathname, "ja"));
-      const body = rewritePublicJaUrls(await feed.text());
+      const feed = await fetchAsset(context, localizePath(url.pathname, feedLang));
+      const raw = await feed.text();
+      const body = feedLang === "ja" ? rewritePublicJaUrls(raw) : rewritePublicEsUrls(raw);
       return new Response(context.request.method === "HEAD" ? null : body, {
         status: feed.status,
         headers: feed.headers,
@@ -191,9 +210,9 @@ export async function onRequest(context) {
     return context.next();
   }
 
-  const lang = resolveLang(context.request);
+  const lang = servedLang(context.request);
   let response = await fetchLocalized(context, lang);
-  response = await localizedNotFound(context, lang, response);
+  response = await localizedNotFound(context, lang === "ja" ? "ja" : "en", response);
 
   const type = response.headers.get("content-type") || "";
   if (!type.includes("text/html")) return response;
