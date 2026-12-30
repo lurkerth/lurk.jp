@@ -299,6 +299,14 @@ pre code {
   background: none;
 }
 
+article :not(pre) > code > span {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
 img {
   max-width: 100%;
   height: auto;
