@@ -246,12 +246,12 @@ describe("internal link rewriting", () => {
 describe("Pages Function language rewrite", () => {
   const pages = {
     "/": "<!doctype html><html lang=en><body><a href=/>home</a><p>en home</p></body></html>",
-    "/ja/": "<!doctype html><html lang=ja><body><a href=/ja/>ホーム</a><p>ja home</p></body></html>",
+    "/ja/": "<!doctype html><html lang=ja><body><a href=/>ホーム</a><p>ja home</p></body></html>",
     "/about/": "<!doctype html><html lang=en><body><h1>about</h1><p>I come from a NetSecOps background</p></body></html>",
     "/blog/": "<!doctype html><html lang=en><body><h1>blog</h1></body></html>",
-    "/ja/blog/": "<!doctype html><html lang=ja><body><h1>ブログ</h1><a href=/ja/blog/hello-world/>x</a></body></html>",
-    "/es-es/about/": "<!doctype html><html lang=es-ES><body><h1>about</h1><p>Me dedico a NetSecOps</p><a href=/es-es/colophon/>colophon</a><a href=/>home</a></body></html>",
-    "/es-es/blog/": "<!doctype html><html lang=es-ES><body><h1>blog</h1><a href=/es-es/blog/hello-world/>Hello, world</a></body></html>",
+    "/ja/blog/": "<!doctype html><html lang=ja><body><h1>ブログ</h1><a href=/blog/hello-world/>x</a></body></html>",
+    "/es-es/about/": "<!doctype html><html lang=es-ES><body><h1>about</h1><p>Me dedico a NetSecOps</p><a href=/colophon/>colophon</a><a href=/>home</a></body></html>",
+    "/es-es/blog/": "<!doctype html><html lang=es-ES><body><h1>blog</h1><a href=/blog/hello-world/>Hello, world</a></body></html>",
     "/es-es/blog/hello-world/": "<!doctype html><html lang=es-ES><body><h1>Hello, world</h1></body></html>",
     "/blog/english-only/": "<!doctype html><html lang=en><body><h1>English only</h1><p>english post</p></body></html>",
     "/tags/solo/": "<!doctype html><html lang=en><body><h1>#solo</h1><p>english tag</p></body></html>",

@@ -10,7 +10,7 @@
         <ul class="post-list">
           {{ range .Pages }}
             <li>
-              <a href="{{ .RelPermalink }}"><strong>{{ .Title }}</strong></a>
+              <a href="{{ partial "public-rel-url.html" . }}"><strong>{{ .Title }}</strong></a>
               <br>
               <time class="meta" datetime="{{ .Date.Format "2006-01-02" }}">{{ partial "date.html" (dict "date" .Date "lang" $.Site.Language.Lang) }}</time>
             </li>

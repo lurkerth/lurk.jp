@@ -11,7 +11,7 @@
             {{ range . }}
               {{ $n := len .Pages }}
               <li>
-                <a href="{{ .Page.RelPermalink }}">#{{ .Page.Title | lower }}</a>
+                <a href="{{ partial "public-rel-url.html" .Page }}">#{{ .Page.Title | lower }}</a>
                 <span class="meta">({{ $n }} {{ if eq $n 1 }}{{ i18n "post" }}{{ else }}{{ i18n "posts" }}{{ end }})</span>
               </li>
             {{ end }}
@@ -22,7 +22,7 @@
           <ul class="post-list">
             {{ range . }}
               <li>
-                <a href="{{ .RelPermalink }}"><strong>{{ .Title }}</strong></a>
+                <a href="{{ partial "public-rel-url.html" . }}"><strong>{{ .Title }}</strong></a>
                 {{ if .Date }}
                   <br>
                   <time class="meta" datetime="{{ .Date.Format "2006-01-02" }}">{{ partial "date.html" (dict "date" .Date "lang" $.Site.Language.Lang) }}</time>

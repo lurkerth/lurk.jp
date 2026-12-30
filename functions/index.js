@@ -96,6 +96,7 @@ async function localizedNotFound(context, lang, response) {
 async function rewriteLinks(response, request) {
   const type = response.headers.get("content-type") || "";
   if (!type.includes("text/html")) return response;
+  if (!queryLang(request)) return response;
   const html = await response.text();
   const rewritten = rewriteResponseHtml(html, request, servedLang(request));
   return new Response(rewritten, { status: response.status, headers: response.headers });
