@@ -300,11 +300,12 @@ pre code {
 }
 
 article :not(pre) > code > span {
-  display: inline-block;
-  max-width: 100%;
-  overflow-x: auto;
-  vertical-align: bottom;
   white-space: nowrap;
+}
+
+article :not(pre) > code > span.wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 img {

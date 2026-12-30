@@ -30,24 +30,7 @@
           {{ .TableOfContents }}
         </div>
         {{ end }}
-        {{ $html := .Content }}
-        {{ $pres := findRE `(?s)<pre\b[^>]*>.*?</pre>` $html }}
-        {{ range $i, $pre := $pres }}
-          {{ $html = replace $html $pre (printf "PREBLOCKPLACEHOLDER%d" $i) }}
-        {{ end }}
-        {{ range $code := findRE `<code>.*?</code>` $html }}
-          {{ $inner := replaceRE `</?code>` "" $code }}
-          {{ $wrapped := "" }}
-          {{ range $j, $tok := split $inner " " }}
-            {{ if $j }}{{ $wrapped = printf "%s " $wrapped }}{{ end }}
-            {{ if $tok }}{{ $wrapped = printf "%s<span>%s</span>" $wrapped $tok }}{{ end }}
-          {{ end }}
-          {{ $html = replace $html $code (printf "<code>%s</code>" $wrapped) }}
-        {{ end }}
-        {{ range $i, $pre := $pres }}
-          {{ $html = replace $html (printf "PREBLOCKPLACEHOLDER%d" $i) $pre }}
-        {{ end }}
-        {{ $html | safeHTML }}
+        {{ partial "post-content.html" .Content }}
         <div aria-hidden="true">⁂</div>
       </article>
     </main>
