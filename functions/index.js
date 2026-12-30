@@ -96,14 +96,7 @@ async function localizedNotFound(context, lang, response) {
 async function rewriteLinks(response, request) {
   const type = response.headers.get("content-type") || "";
   if (!type.includes("text/html")) return response;
-  if (!queryLang(request)) {
-    const headers = new Headers(response.headers);
-    const body = await response.arrayBuffer();
-    if (!headers.get("content-length")) {
-      headers.set("content-length", String(body.byteLength));
-    }
-    return new Response(body, { status: response.status, headers });
-  }
+  if (!queryLang(request)) return response;
   const html = await response.text();
   const rewritten = rewriteResponseHtml(html, request, servedLang(request));
   return new Response(rewritten, { status: response.status, headers: response.headers });
@@ -165,16 +158,12 @@ async function handleHtml(context, response) {
   if (homepage) return applyHomepageScene(context, response);
 
   const headers = cacheHeaders(response, false);
-  const length = response.headers.get("content-length");
-  if (length) headers.set("content-length", length);
   const rewritten = await rewriteLinks(
     new Response(response.body, { status: response.status, headers }),
     context.request,
   );
   if (context.request.method === "HEAD") {
-    const headHeaders = new Headers(rewritten.headers);
-    headHeaders.delete("content-length");
-    return new Response(null, { status: rewritten.status, headers: headHeaders });
+    return new Response(null, { status: rewritten.status, headers: rewritten.headers });
   }
   return rewritten;
 }

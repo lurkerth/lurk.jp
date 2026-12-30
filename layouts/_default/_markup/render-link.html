@@ -18,6 +18,32 @@
     {{- end -}}
   {{- end -}}
 {{- end -}}
-{{- $href = partial "public-href.html" $href -}}
+{{- $parsed := urls.Parse $href -}}
+{{- $path := $parsed.Path -}}
+{{- $prefix := "" -}}
+{{- if or (eq $path "/ja") (strings.HasPrefix $path "/ja/") -}}
+  {{- $prefix = "ja" -}}
+{{- else if or (eq $path "/es-es") (strings.HasPrefix $path "/es-es/") -}}
+  {{- $prefix = "es-es" -}}
+{{- end -}}
+{{- if and $prefix (or (not $parsed.IsAbs) (eq $parsed.Hostname "lurk.jp")) -}}
+  {{- $bare := strings.TrimPrefix (printf "/%s" $prefix) $path -}}
+  {{- if eq $bare "" -}}
+    {{- $bare = "/" -}}
+  {{- else if not (strings.HasPrefix $bare "/") -}}
+    {{- $bare = printf "/%s" $bare -}}
+  {{- end -}}
+  {{- $host := "" -}}
+  {{- if $parsed.IsAbs -}}
+    {{- $host = "https://lurk.jp" -}}
+  {{- end -}}
+  {{- if strings.HasSuffix $path ".xml" -}}
+    {{- $lang := "es" -}}
+    {{- if eq $prefix "ja" -}}{{- $lang = "ja" -}}{{- end -}}
+    {{- $href = printf "%s%s?lang=%s" $host $bare $lang -}}
+  {{- else if not (findRE `(?i)\.(css|png|jpe?g|gif|webp|svg|ico|txt|json|js|map|woff2?)$` $path) -}}
+    {{- $href = printf "%s%s%s%s" $host $bare (cond $parsed.RawQuery (printf "?%s" $parsed.RawQuery) "") (cond $parsed.Fragment (printf "#%s" $parsed.Fragment) "") -}}
+  {{- end -}}
+{{- end -}}
 <a href="{{ $href }}" {{- with .Title }} title="{{ . }}" {{- end }}>{{ .Text }}</a>
 {{- /**/ -}}

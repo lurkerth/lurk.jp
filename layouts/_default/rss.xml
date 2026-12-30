@@ -35,21 +35,18 @@
     </image>
     {{ range .Pages }}
     {{- $item := .Permalink -}}
-    {{- $desc := .Content -}}
     {{- if eq $.Site.Language.Lang "ja" -}}
       {{- $item = partial "public-ja-url.html" . -}}
-      {{- $desc = partial "restore-feed-prefixes.html" (dict "html" .Content "prefix" "ja") -}}
     {{- end }}
     {{- if eq $.Site.Language.Lang "es-es" -}}
       {{- $item = partial "public-es-url.html" . -}}
-      {{- $desc = partial "restore-feed-prefixes.html" (dict "html" .Content "prefix" "es-es") -}}
     {{- end }}
     <item>
       <title>{{ .Title }}</title>
       <link>{{ $item }}</link>
       <pubDate>{{ .Date.Format "Mon, 02 Jan 2006 15:04:05 -0700" }}</pubDate>
       <guid>{{ $item }}</guid>
-      <description>{{ $desc | html }}</description>
+      <description>{{ .Content | html }}</description>
     </item>
     {{ end }}
   </channel>
